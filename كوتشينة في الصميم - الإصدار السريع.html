@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>كوتشينة في الصميم - الإصدار السريع</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- مكتبة MQTT عبر WebSockets الآمن للربط الفوري على شبكات الموبايل في مصر -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+  <style>
+    /* استخدام خطوط النظام السريعة لمنع أي تأخير في التحميل */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
+      background-color: #051c12;
+      background-image: radial-gradient(circle at 50% 30%, #0d3b26 0%, #04150d 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    /* لوحة الطاولة الخفيفة بدون blur ثقيل */
+    .felt-panel {
+      background-color: #09291b;
+      border: 1px solid rgba(250, 204, 21, 0.3);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ورقة الكوتشينة السريعة */
+    .playing-card {
+      background-color: #fffdf7;
+      color: #0f172a;
+      border: 3px solid #eab308;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .playing-card-inner {
+      border: 1.5px solid rgba(202, 138, 4, 0.35);
+      border-radius: 1rem;
+    }
+
+    /* ظهر الورقة المقلوبة */
+    .card-back {
+      background-color: #7f1d1d;
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(250, 204, 21, 0.14) 0px,
+        rgba(250, 204, 21, 0.14) 4px,
+        transparent 4px,
+        transparent 10px
+      );
+      border: 2px solid #facc15;
+    }
+
+    @keyframes fastPop {
+      0% { opacity: 0; transform: scale(0.95) translateY(-8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes emojiFloat {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      15% { opacity: 1; transform: translateY(-20px) scale(1.15); }
+      100% { transform: translateY(-280px) scale(1.25); opacity: 0; }
+    }
+
+    .animate-pop {
+      animation: fastPop 0.22s ease-out forwards;
+    }
+
+    .floating-emoji {
+      position: fixed;
+      bottom: 80px;
+      font-size: 2rem;
+      pointer-events: none;
+      z-index: 60;
+      animation: emojiFloat 1.8s ease-out forwards;
+    }
+
+    .power-btn {
+      background-color: #0f172a;
+      border: 1.5px solid rgba(250, 204, 21, 0.45);
+      transition: transform 0.12s ease;
+    }
+    .power-btn:not(:disabled):active {
+      transform: scale(0.94);
+    }
+    .power-btn:disabled {
+      opacity: 0.3;
+      filter: grayscale(100%);
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between">
+
+  <div id="app" class="w-full max-w-md min-h-[100dvh] flex flex-col px-3.5 py-2.5 relative">
+
+    <!-- شريط حالة السيرفر المباشر في أعلى الشاشة دائماً -->
+    <div class="flex items-center justify-between gap-2 bg-black/50 border border-white/10 rounded-2xl px-3 py-1.5 mb-2">
+      <div class="flex items-center gap-2">
+        <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+        <span id="conn-label" class="text-[11.5px] font-bold text-emerald-100">جاهز للاتصال السريع ⚡</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btn-reconnect" onclick="forceReconnectServer()"
+          class="text-[11px] font-bold bg-white/10 hover:bg-white/20 text-amber-300 px-2.5 py-1 rounded-xl active:scale-95 transition">
+          إعادة تنشيط الاتصال
+        </button>
+        <button type="button" id="btn-mute" onclick="toggleMute()"
+          class="text-xs bg-white/10 text-amber-300 px-2 py-1 rounded-xl">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 1. شاشة البداية ==================== -->
+    <section id="landing-screen" class="flex-1 flex flex-col justify-between gap-3 py-1 animate-pop">
+      <header class="text-center space-y-1">
+        <span class="inline-block px-3 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[11px] font-bold">
+          ♠ ♥ ♦ ♣ • 40 كارت • حوار حر
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-black text-amber-300">
+          كوتشينة في الصَّمِيم
+        </h1>
+        <p class="text-emerald-100/80 text-xs leading-relaxed">
+          الإصدار السريع لشبكات الموبايل — اسحب الكارت، اتكلموا في المكالمة بحرية، وارموا كروت تقييمكم في السر!
+        </p>
+      </header>
+
+      <div class="felt-panel rounded-3xl p-4 space-y-3.5">
+        <!-- إدخال الاسم -->
+        <div class="space-y-1">
+          <label for="player-name" class="text-xs font-bold text-amber-300 block">اسمك على الطاولة:</label>
+          <input id="player-name" type="text" maxlength="16" placeholder="اكتب اسمك (مثلاً: كريم أو سارة)"
+            class="w-full bg-[#04150d] border border-amber-400/35 focus:border-amber-400 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-emerald-200/40 outline-none" />
+        </div>
+
+        <!-- التبويبات -->
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#04150d] border border-white/10">
+          <button type="button" id="tab-create" onclick="switchTab('create')"
+            class="py-2 rounded-xl text-xs font-black bg-amber-400 text-[#04150d]">
+            إنشاء طاولة
+          </button>
+          <button type="button" id="tab-join" onclick="switchTab('join')"
+            class="py-2 rounded-xl text-xs font-bold text-emerald-100/75">
+            انضمام بكود
+          </button>
+          <button type="button" id="tab-local" onclick="switchTab('local')"
+            class="py-2 rounded-xl text-xs font-bold text-emerald-100/75">
+            نفس الموبايل
+          </button>
+        </div>
+
+        <!-- تبويب 1: إنشاء طاولة أونلاين -->
+        <div id="panel-create" class="space-y-3">
+          <div class="space-y-1.5">
+            <span class="text-xs font-bold text-emerald-100 block">طول الجلسة (عدد الكروت):</span>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <label class="cursor-pointer">
+                <input type="radio" name="deck-len" value="12" class="peer hidden">
+                <div class="p-2 rounded-2xl bg-[#04150d] border border-white/15 peer-checked:border-amber-400 peer-checked:bg-amber-400/15">
+                  <div class="text-xs font-black text-amber-300">سهرة خفيفة</div>
+                  <div class="text-[11px] text-white font-bold">12 كارت</div>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="deck-len" value="24" checked class="peer hidden">
+                <div class="p-2 rounded-2xl bg-[#04150d] border border-white/15 peer-checked:border-amber-400 peer-checked:bg-amber-400/15">
+                  <div class="text-xs font-black text-amber-300">جلسة عميقة</div>
+                  <div class="text-[11px] text-white font-bold">24 كارت</div>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="deck-len" value="40" class="peer hidden">
+                <div class="p-2 rounded-2xl bg-[#04150d] border border-white/15 peer-checked:border-amber-400 peer-checked:bg-amber-400/15">
+                  <div class="text-xs font-black text-amber-300">الماراثون</div>
+                  <div class="text-[11px] text-white font-bold">40 كارت</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <button type="button" id="btn-create" onclick="createOnlineRoom()"
+            class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-[#04150d] font-black text-sm shadow-md active:scale-[0.98] transition">
+            ♠ افتح طاولة أونلاين واستخرج الكود
+          </button>
+        </div>
+
+        <!-- تبويب 2: انضمام بكود -->
+        <div id="panel-join" class="hidden space-y-3">
+          <div class="space-y-1.5 text-center">
+            <label for="join-code" class="text-xs font-bold text-emerald-100 block">
+              اكتب كود الطاولة (4 حروف أو أرقام):
+            </label>
+            <input id="join-code" type="text" maxlength="4" placeholder="K9M4" dir="ltr"
+              class="w-full bg-[#04150d] border-2 border-amber-400/45 focus:border-amber-400 rounded-2xl py-2.5 px-4 text-center text-2xl font-black tracking-[0.35em] uppercase text-amber-300 placeholder-emerald-800 outline-none" />
+          </div>
+
+          <button type="button" id="btn-join" onclick="joinOnlineRoom()"
+            class="w-full py-3.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-[#04150d] font-black text-sm shadow-md active:scale-[0.98] transition">
+            ⚡ ادخل الطاولة فوراً
+          </button>
+        </div>
+
+        <!-- تبويب 3: نفس الموبايل -->
+        <div id="panel-local" class="hidden space-y-3">
+          <div class="space-y-1">
+            <label for="local-p2-name" class="text-xs font-bold text-amber-300 block">اسم الطرف الثاني:</label>
+            <input id="local-p2-name" type="text" maxlength="16" placeholder="اسم شريكك"
+              class="w-full bg-[#04150d] border border-white/15 focus:border-amber-400 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-emerald-200/40 outline-none" />
+          </div>
+          <select id="local-deck-len" class="w-full bg-[#04150d] border border-white/15 rounded-2xl px-3 py-2.5 text-xs font-bold text-amber-300 outline-none">
+            <option value="12">سهرة خفيفة (12 كارت)</option>
+            <option value="24" selected>جلسة عميقة (24 كارت)</option>
+            <option value="40">الماراثون الكامل (40 كارت)</option>
+          </select>
+          <button type="button" onclick="startLocalMatch()"
+            class="w-full py-3.5 rounded-2xl bg-amber-400 text-[#04150d] font-black text-sm active:scale-[0.98] transition">
+            📱 ابدأ على نفس الموبايل
+          </button>
+        </div>
+      </div>
+
+      <!-- دليل الفصول -->
+      <div class="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+        <div class="bg-black/35 border border-white/10 rounded-xl py-1.5">
+          <span class="text-slate-200 text-sm block leading-none">♠</span>
+          <span class="text-emerald-100/80 font-bold">الطباع</span>
+        </div>
+        <div class="bg-black/35 border border-white/10 rounded-xl py-1.5">
+          <span class="text-rose-500 text-sm block leading-none">♥</span>
+          <span class="text-emerald-100/80 font-bold">الخلافات</span>
+        </div>
+        <div class="bg-black/35 border border-white/10 rounded-xl py-1.5">
+          <span class="text-rose-500 text-sm block leading-none">♦</span>
+          <span class="text-emerald-100/80 font-bold">الفلوس والأهل</span>
+        </div>
+        <div class="bg-black/35 border border-white/10 rounded-xl py-1.5">
+          <span class="text-slate-200 text-sm block leading-none">♣</span>
+          <span class="text-emerald-100/80 font-bold">الجوكر</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. صالة انتظار الطاولة ==================== -->
+    <section id="lobby-screen" class="hidden flex-1 flex flex-col justify-between gap-3 py-1 animate-pop">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="resetHome()" class="text-xs text-emerald-200 bg-black/40 px-3 py-1.5 rounded-xl">
+          → خروج
+        </button>
+        <span id="lobby-info-badge" class="text-xs font-black text-amber-300 bg-amber-400/15 border border-amber-400/30 px-3 py-1 rounded-full">
+          24 كارت • 4 فصول
+        </span>
+      </div>
+
+      <div class="felt-panel rounded-3xl p-4 space-y-4 text-center">
+        <div class="space-y-1.5">
+          <span class="text-xs font-bold text-emerald-100 block">ابعت الكود أو الرابط للطرف التاني (بيدخل في أقل من ثانية):</span>
+          <div class="bg-[#04150d] border-2 border-dashed border-amber-400/50 rounded-2xl py-3 px-4">
+            <span class="text-[11px] text-emerald-300/70 block">كود الطاولة</span>
+            <span id="lobby-code-text" dir="ltr" class="text-3xl font-black tracking-[0.3em] text-amber-400 select-all">----</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="copyCodeOnly()"
+            class="py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs">
+            📋 نسخ الكود
+          </button>
+          <button type="button" onclick="copyInviteLink()"
+            class="py-2.5 px-3 rounded-2xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 font-bold text-xs">
+            🔗 نسخ رابط واتساب
+          </button>
+        </div>
+
+        <!-- المقاعد -->
+        <div class="space-y-2 text-right pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between bg-[#04150d] p-2.5 rounded-2xl border border-amber-400/35">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-xl bg-amber-400 text-[#04150d] flex items-center justify-center font-black text-xs">♠</span>
+              <span id="lobby-p1-name" class="text-xs font-black text-white">اللاعب الأول</span>
+            </div>
+            <span class="text-[11px] font-bold text-emerald-300 bg-emerald-500/20 px-2.5 py-0.5 rounded-full">متصل ✓</span>
+          </div>
+
+          <div id="lobby-p2-card" class="flex items-center justify-between bg-[#04150d] p-2.5 rounded-2xl border border-white/10">
+            <div class="flex items-center gap-2">
+              <span id="lobby-p2-icon" class="w-7 h-7 rounded-xl bg-white/10 text-emerald-200 flex items-center justify-center font-black text-xs">?</span>
+              <span id="lobby-p2-name" class="text-xs font-bold text-emerald-200/60">في انتظار دخول الطرف الثاني...</span>
+            </div>
+            <span id="lobby-p2-status" class="text-[11px] font-bold text-amber-300 bg-amber-400/15 px-2.5 py-0.5 rounded-full">منتظر</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btn-launch-game" onclick="hostStartGame()" disabled
+        class="w-full py-3.5 rounded-2xl bg-amber-400 disabled:opacity-40 disabled:pointer-events-none text-[#04150d] font-black text-sm shadow-lg transition">
+        <span id="btn-launch-text">في انتظار جلوس الطرف الثاني...</span>
+      </button>
+    </section>
+
+    <!-- ==================== 3. طاولة اللعب الرئيسية ==================== -->
+    <section id="game-screen" class="hidden flex-1 flex flex-col justify-between gap-2">
+      
+      <!-- شريط التقدم والتوافق -->
+      <header class="felt-panel rounded-2xl p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between gap-1.5 text-[11px]">
+          <span id="ui-chapter" class="font-black text-amber-300 bg-[#04150d] px-2.5 py-1 rounded-xl border border-amber-400/30 truncate">
+            الفصل 1
+          </span>
+          <span class="font-black text-emerald-100 bg-[#04150d] px-2.5 py-1 rounded-xl border border-emerald-400/30 shrink-0">
+            التوافق: <strong id="ui-compat" class="text-amber-300">--%</strong>
+          </span>
+          <span id="ui-progress-text" class="font-black bg-white/10 text-white px-2.5 py-1 rounded-xl shrink-0">
+            1 / 24
+          </span>
+        </div>
+        <div class="w-full h-1.5 bg-[#04150d] rounded-full overflow-hidden">
+          <div id="ui-progress-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 4%"></div>
+        </div>
+      </header>
+
+      <!-- شريط الدور + الإيموجي الطائر -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex-1 bg-black/50 border border-amber-400/30 rounded-2xl px-3 py-1.5 text-xs font-black text-amber-300 truncate">
+          🎙️ <span id="ui-turn-text">دور اللاعب يجاوب بصوته</span>
+        </div>
+        <div class="flex items-center gap-1 bg-black/45 border border-white/10 rounded-2xl px-1.5 py-1 shrink-0">
+          <button type="button" onclick="sendEmoji('❤️')" class="text-sm active:scale-90 px-0.5">❤️</button>
+          <button type="button" onclick="sendEmoji('😂')" class="text-sm active:scale-90 px-0.5">😂</button>
+          <button type="button" onclick="sendEmoji('😮')" class="text-sm active:scale-90 px-0.5">😮</button>
+          <button type="button" onclick="sendEmoji('🤔')" class="text-sm active:scale-90 px-0.5">🤔</button>
+          <button type="button" onclick="sendEmoji('🔥')" class="text-sm active:scale-90 px-0.5">🔥</button>
+        </div>
+      </div>
+
+      <!-- ورقة الكوتشينة المفتوحة -->
+      <main class="flex-1 flex flex-col justify-center">
+        <div id="card-container" class="playing-card rounded-3xl p-2 animate-pop">
+          <div class="playing-card-inner p-3.5 flex flex-col justify-between min-h-[365px]">
+            
+            <!-- أركان الورقة -->
+            <div class="flex items-start justify-between gap-2">
+              <div id="card-corner-r" class="flex flex-col items-center leading-none font-black">
+                <span id="c-rank-1" class="text-lg">K</span>
+                <span id="c-suit-1" class="text-base">♠</span>
+              </div>
+
+              <div class="text-center flex-1 space-y-1">
+                <span id="c-suit-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-900/10 text-slate-800">
+                  ♠ كسر الجليد والطباع
+                </span>
+                <div id="c-modifiers" class="flex flex-wrap items-center justify-center gap-1"></div>
+              </div>
+
+              <div id="card-corner-l" class="flex flex-col items-center leading-none font-black">
+                <span id="c-rank-2" class="text-lg">K</span>
+                <span id="c-suit-2" class="text-base">♠</span>
+              </div>
+            </div>
+
+            <!-- نص السؤال المفتوح -->
+            <div class="my-2.5 flex-1 flex flex-col justify-center text-center space-y-2.5">
+              <h2 id="c-question" class="text-base sm:text-lg font-black text-slate-950 leading-relaxed">
+                <!-- السؤال -->
+              </h2>
+              <div class="bg-amber-500/15 border border-amber-500/30 rounded-2xl px-3 py-2 text-xs font-bold text-slate-700 leading-snug">
+                <span class="text-amber-800 font-black">💡 نقطة متابعة: </span>
+                <span id="c-followup"></span>
+              </div>
+            </div>
+
+            <!-- مرحلة 1: اختيار كارت التقييم السرّي -->
+            <div id="stage-rate" class="space-y-2 pt-2 border-t border-slate-300">
+              <p id="rate-prompt" class="text-center text-xs font-extrabold text-slate-700">
+                بعد ما تسمع الإجابة.. ارمي كارت تقييمك في السر:
+              </p>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="submitSecretRating('green')"
+                  class="rounded-2xl py-2.5 px-1 bg-emerald-600 active:scale-95 text-white border-2 border-emerald-300 shadow flex flex-col items-center gap-0.5">
+                  <span class="text-lg">🟢</span>
+                  <span class="text-xs font-black">مريح ومتفقين</span>
+                  <span class="text-[9.5px] text-emerald-100">+100%</span>
+                </button>
+
+                <button type="button" onclick="submitSecretRating('yellow')"
+                  class="rounded-2xl py-2.5 px-1 bg-amber-400 active:scale-95 text-slate-950 border-2 border-amber-200 shadow flex flex-col items-center gap-0.5">
+                  <span class="text-lg">🟡</span>
+                  <span class="text-xs font-black">محتاج تفاهم</span>
+                  <span class="text-[9.5px] text-slate-800">+50%</span>
+                </button>
+
+                <button type="button" onclick="submitSecretRating('red')"
+                  class="rounded-2xl py-2.5 px-1 bg-rose-600 active:scale-95 text-white border-2 border-rose-300 shadow flex flex-col items-center gap-0.5">
+                  <span class="text-lg">🔴</span>
+                  <span class="text-xs font-black">نقطة خلاف</span>
+                  <span class="text-[9.5px] text-rose-100">0%</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- مرحلة 2: انتظار الطرف الثاني -->
+            <div id="stage-wait" class="hidden p-3 rounded-2xl card-back text-center text-white space-y-1">
+              <div class="text-amber-300 font-black text-xs">⏳ كارت تقييمك اترمى مقلوب!</div>
+              <p id="wait-msg" class="text-[11px] text-amber-100">مستنيين الطرف التاني يختار تقييمه...</p>
+              <div class="inline-block bg-black/50 px-2.5 py-0.5 rounded-lg text-[11px] text-amber-200 font-bold">
+                تقييمك: <span id="my-locked-text" class="text-white"></span>
+              </div>
+            </div>
+
+            <!-- مرحلة 3: كشف التقييمين معاً -->
+            <div id="stage-reveal" class="hidden space-y-2 pt-2 border-t border-slate-300 animate-pop">
+              <div id="reveal-banner" class="text-center py-1 px-2 rounded-xl text-xs font-black border"></div>
+              <div class="grid grid-cols-2 gap-2 text-center">
+                <div id="rev-box-1" class="rounded-2xl p-2 border-2">
+                  <span id="rev-name-1" class="text-[10.5px] font-black block">الطرف 1</span>
+                  <span id="rev-val-1" class="text-xs font-black block mt-0.5">🟢</span>
+                </div>
+                <div id="rev-box-2" class="rounded-2xl p-2 border-2">
+                  <span id="rev-name-2" class="text-[10.5px] font-black block">الطرف 2</span>
+                  <span id="rev-val-2" class="text-xs font-black block mt-0.5">🟢</span>
+                </div>
+              </div>
+              <button type="button" id="btn-next" onclick="triggerNextCard()"
+                class="w-full py-2.5 rounded-2xl bg-[#051c12] text-amber-300 border border-amber-400/60 font-black text-sm active:scale-[0.98]">
+                اسحب الورقة الجاية ←
+              </button>
+            </div>
+
+            <!-- تذييل الورقة -->
+            <div class="flex items-center justify-between mt-2 pt-1 border-t border-slate-300/60 text-[10px] text-slate-500 font-bold">
+              <span id="c-footer-ch">الفصل 1</span>
+              <span id="c-suit-3" class="text-xs font-black">♠</span>
+            </div>
+
+          </div>
+        </div>
+      </main>
+
+      <!-- كروت القوى الخاصة الأربعة في يد اللاعب -->
+      <footer class="space-y-1">
+        <div class="flex items-center justify-between px-1 text-[11px]">
+          <span class="font-black text-amber-300">✨ كروت القوى في إيدك:</span>
+          <button type="button" onclick="finishEarly()" class="text-emerald-200/80 underline font-bold">
+            إنهاء والتقرير
+          </button>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" id="pwr-double" onclick="activatePower('double')" class="power-btn rounded-2xl p-1.5 text-center">
+            <span class="text-sm block">🔥</span>
+            <span class="text-[10px] font-black text-amber-300 block">دبل 2x</span>
+            <span class="text-[8.5px] text-slate-300 block">مضاعفة النقط</span>
+          </button>
+          <button type="button" id="pwr-both" onclick="activatePower('both')" class="power-btn rounded-2xl p-1.5 text-center">
+            <span class="text-sm block">🔄</span>
+            <span class="text-[10px] font-black text-sky-300 block">إحنا الاتنين</span>
+            <span class="text-[8.5px] text-slate-300 block">نجاوب سوا</span>
+          </button>
+          <button type="button" id="pwr-proof" onclick="activatePower('proof')" class="power-btn rounded-2xl p-1.5 text-center">
+            <span class="text-sm block">🕵️</span>
+            <span class="text-[10px] font-black text-rose-400 block">اديني موقف</span>
+            <span class="text-[8.5px] text-slate-300 block">مثال واقعي</span>
+          </button>
+          <button type="button" id="pwr-veto" onclick="activatePower('veto')" class="power-btn rounded-2xl p-1.5 text-center">
+            <span class="text-sm block">🛑</span>
+            <span class="text-[10px] font-black text-emerald-300 block">فيتو</span>
+            <span class="text-[8.5px] text-slate-300 block">تخطي الكارت</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== 4. التقرير الختامي ==================== -->
+    <section id="report-screen" class="hidden flex-1 flex flex-col justify-between gap-3 py-1 animate-pop">
+      <header class="text-center space-y-1">
+        <span class="inline-block px-3 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-xs font-black">
+          تقرير الجلسة • <span id="rep-names">الطرفين</span>
+        </span>
+        <h2 class="text-xl font-black text-white">نتيجة التوافق بينكم</h2>
+      </header>
+
+      <div class="felt-panel rounded-3xl p-4 space-y-3.5">
+        <div class="bg-[#04150d] border border-amber-400/30 rounded-2xl p-3 text-center">
+          <span class="text-xs text-emerald-200 block">نسبة التوافق العام</span>
+          <span id="rep-pct" class="text-4xl font-black text-amber-400 block my-0.5">0%</span>
+          <span id="rep-verdict" class="text-xs font-bold text-emerald-300">تناغم ممتاز</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="bg-emerald-500/15 border border-emerald-400/30 rounded-2xl p-2">
+            <span class="text-base block">🟢</span>
+            <span id="rep-g" class="text-base font-black text-emerald-300">0</span>
+            <span class="text-[10px] text-emerald-100 block">متفقين</span>
+          </div>
+          <div class="bg-amber-500/15 border border-amber-400/30 rounded-2xl p-2">
+            <span class="text-base block">🟡</span>
+            <span id="rep-y" class="text-base font-black text-amber-300">0</span>
+            <span class="text-[10px] text-amber-100 block">تفاهم</span>
+          </div>
+          <div class="bg-rose-500/15 border border-rose-400/30 rounded-2xl p-2">
+            <span class="text-base block">🔴</span>
+            <span id="rep-r" class="text-base font-black text-rose-400">0</span>
+            <span class="text-[10px] text-rose-100 block">خلاف</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 max-h-48 overflow-y-auto">
+          <h4 class="text-xs font-black text-amber-300">📌 مواضيع محتاجة نقاش أعمق (🟡 و 🔴):</h4>
+          <ul id="rep-list" class="space-y-1.5 text-[11px] text-emerald-50"></ul>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="copyReportSummary()"
+          class="py-3 px-3 rounded-2xl bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-black text-xs">
+          📋 نسخ ملخص الجلسة
+        </button>
+        <button type="button" onclick="resetHome()"
+          class="py-3 px-3 rounded-2xl bg-amber-400 text-[#04150d] font-black text-xs">
+          🔄 طاولة جديدة
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- إشعار Toast سريع -->
+  <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 z-50 bg-[#04150d] border border-amber-400 text-amber-200 px-4 py-2 rounded-2xl text-xs font-extrabold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90vw] text-center">
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // ==================== 1. المؤثرات الصوتية الخفيفة ====================
+    const SFX = {
+      muted: false,
+      ctx: null,
+      beep(freq, dur, vol = 0.06) {
+        if (this.muted) return;
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (!this.ctx) return;
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = "triangle";
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, this.ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start();
+          o.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+      }
+    };
+
+    function toggleMute() {
+      SFX.muted = !SFX.muted;
+      document.getElementById("btn-mute").textContent = SFX.muted ? "🔇" : "🔊";
+      toast(SFX.muted ? "تم كتم الصوت" : "تم تشغيل الصوت");
+    }
+
+    // ==================== 2. بنك الكروت الـ 40 (4 فصول × 10 كروت) ====================
+    const SUITS = {
+      spades:   { sym: "♠", label: "♠ الفصل 1: الطباع اليومية", color: "text-slate-900" },
+      hearts:   { sym: "♥", label: "♥ الفصل 2: الخلافات والغضب", color: "text-rose-600" },
+      diamonds: { sym: "♦", label: "♦ الفصل 3: الفلوس والأهل", color: "text-rose-600" },
+      clubs:    { sym: "♣", label: "♣ الفصل 4: الجوكر والأسرار", color: "text-slate-900" }
+    };
+
+    const CARDS_40 = [
+      // الفصل 1: كسر الجليد والطباع اليومية (10)
+      { id: 1, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "K", suit: "spades", both: false,
+        q: "لو سألت أقرب صاحب ليك عن أكتر عيب فيك بيخلي التعامل معاك صعب أحياناً.. هيقول إيه من غير تجميل؟",
+        f: "وإنت بتحاول تسيطر على العيب ده إزاي؟" },
+      { id: 2, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "Q", suit: "spades", both: false,
+        q: "بعد أسبوع شغل وضغط.. إيه شكل يوم الإجازة المثالي اللي بيشحن طاقتك فعلاً؟",
+        f: "وهل بتحتاج وقت لنفسك لوحدك حتى لو بنحب بعض جداً؟" },
+      { id: 3, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "J", suit: "spades", both: true,
+        q: "إيه أكتر تصرف بسيط ممكن حد يعمله قدامك ويقفلك منه فوراً حتى لو كان شخص كويس؟",
+        f: "احكي موقف حقيقي حصل قدامك وضايقك." },
+      { id: 4, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "10", suit: "spades", both: false,
+        q: "في المواعيد والتخطيط للخروجات.. إنت شخص منظم وبتحسب كل خطوة بدري، ولا عفوي وبتحب تمشيها بظروفها؟",
+        f: "بتتصرف إزاي لو شريكك عكس طبعك في النقطة دي؟" },
+      { id: 5, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "9", suit: "spades", both: false,
+        q: "إيه الحاجة اللي لو بتعملها بتنسى الوقت وموبايلك بيفصل عن العالم، وبتتمنى شريك حياتك يقدّرها؟",
+        f: "هواية، رياضة، قعدة صحاب، ولا عزلة؟" },
+      { id: 6, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "8", suit: "spades", both: false,
+        q: "لما بتكون في وسط لمة ناس أو عزومة كبيرة.. إنت الشخص اللي بيفتح كلام ويهزر، ولا بتراقب في هدوء؟",
+        f: "وبتحس بإيه لو شريكك اجتماعي بزيادة أو هادي بزيادة؟" },
+      { id: 7, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "7", suit: "spades", both: true,
+        q: "إيه أكتر كلمة تقدير بتتقالك وبتلمس قلبك بجد، وإيه الكلام اللي بتحسه مجاملة فارغة؟",
+        f: "لغة حبك الأساسية: كلام، وقت، هدايا، ولا أفعال؟" },
+      { id: 8, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "6", suit: "spades", both: false,
+        q: "لو رجع بيك الزمن 3 سنين لورا.. إيه القرار أو العلاقة اللي كنت هتتصرف فيها بشكل مختلف تماماً النهاردة؟",
+        f: "اتعلمت إيه من التجربة دي؟" },
+      { id: 9, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "A", suit: "spades", both: true,
+        q: "إيه الانطباع الأول اللي الناس بتاخده عنك في البداية، وبيكتشفوا عكسه تماماً لما يقربوا منك؟",
+        f: "وهل الانطباع ده صح في علاقتنا دلوقتي؟" },
+      { id: 10, ch: 1, chTitle: "الفصل 1: الطباع اليومية", rank: "★", suit: "spades", both: false,
+        q: "لو شريك حياتك نسي مناسبة مهمة ليك بسبب ضغط الشغل.. رد فعلك الحقيقي هيكون إيه؟",
+        f: "هتعديها، هتعاتب بهدوء، ولا هتشيلها في نفسك؟" },
+
+      // الفصل 2: إدارة الخلافات والغضب والاعتذار (10)
+      { id: 11, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "K", suit: "hearts", both: false,
+        q: "حصلت خناقة كبيرة بينا ومحدش فينا مقتنع إنه غلطان، والساعة بقت 2 بالليل وعندنا شغل الصبح.. بتنام وإنت زعلان ولا مستحيل تنام غير لما نصفي الموضوع؟",
+        f: "وإيه أسلوبك وقت الغضب: صوت عالي، صمت عقابي، ولا انسحاب؟" },
+      { id: 12, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "Q", suit: "hearts", both: false,
+        q: "لما بتغلط في حق حد بتحبه.. بتعتذر إزاي في الحقيقة؟ هل كلمة 'أنا آسف' سهلة على لسانك ولا بتصالح بالأفعال والهزار؟",
+        f: "وإيه اللي يرضيك لو الطرف التاني هو اللي غلطان؟" },
+      { id: 13, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "J", suit: "hearts", both: false,
+        q: "لما بتكون في قمة ضغطك النفسي أو مخنوق من حاجة بره العلاقة.. محتاج شريك حياتك يسيبك تهدى لوحدك، ولا يفضل جنبك ويسألك مالك؟",
+        f: "وإيه رد الفعل اللي بيزوّد عصبيتك وقتها؟" },
+      { id: 14, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "10", suit: "hearts", both: false,
+        q: "إيه الفرق في قاموسك بين 'الغيرة الصحية اللي بتفرحك' وبين 'الشك والخنقة اللي بتقتلك'؟",
+        f: "اديني مثال عملي لموقف يضايقك وموقف يبسطك." },
+      { id: 15, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "9", suit: "hearts", both: false,
+        q: "وجود صداقات أو تواصل ودي على السوشيال ميديا أو في الشغل مع زملاء من الجنس الآخر.. حدوده فين عندك؟",
+        f: "وهل نفس القاعدة بتطبقها على نفسك؟" },
+      { id: 16, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "8", suit: "hearts", both: true,
+        q: "إيه أكتر جملة أو أسلوب نقد لو اتقالك وقت الخلاف بيجرح كرامتك ومبتعرفش تنساه بسهولة؟",
+        f: "إزاي تحب شريكك ينتقد تصرف ليك من غير ما يضايقك؟" },
+      { id: 17, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "7", suit: "hearts", both: false,
+        q: "لو حسيت في يوم إن شريك حياتك متغير أو بعيد عاطفياً.. بتواجهه وتسأله بصراحة، ولا بتسكت وتبعد إنت كمان؟",
+        f: "ليه بتتصرف بالطريقة دي؟" },
+      { id: 18, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "6", suit: "hearts", both: false,
+        q: "وقت الخوف أو الضعف الإنساني.. بتحب تبان قوي ومتماسك قدام شريك حياتك، ولا بترتاح لما تفضفض وتبين ضعفك؟",
+        f: "حسيت بالأمان ده قبل كده؟" },
+      { id: 19, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "A", suit: "hearts", both: true,
+        q: "إيه الحاجة اللي لو شريك حياتك عملها من غير ما تطلبها، هتحس وقتها إنك متشاف ومفهوم بجد؟",
+        f: "قولها بصراحة عشان ميبقاش فيه تخمين." },
+      { id: 20, ch: 2, chTitle: "الفصل 2: الخلافات والغضب", rank: "★", suit: "hearts", both: false,
+        q: "التعبير عن الحب والاهتمام قدام الناس أو العيلة.. بيفرحك ولا بيحرجك؟",
+        f: "وهل السوشيال ميديا ليها دور في ده عندك؟" },
+
+      // الفصل 3: الفلوس، الأهل، والحدود (10)
+      { id: 21, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "A", suit: "diamonds", both: false,
+        q: "إيه الحاجة اللي مستعد تصرف عليها ببذخ ومن غير حساب، وإيه الحاجة اللي بتستخسر فيها الجنيه وبتشوفها تبذير؟",
+        f: "إجابة السؤال ده بتكشف خريطة أولوياتك في الحياة." },
+      { id: 22, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "K", suit: "diamonds", both: true,
+        q: "بعد الجواز.. بتميل لفكرة 'الميزانية الواحدة المشتركة' اللي كله فيها على المكشوف، ولا 'الذمة المالية المنفصلة' مع اتفاق على مصاريف البيت؟",
+        f: "وإيه رأيك في مساعدة الأهل مادياً لو احتاجوا؟" },
+      { id: 23, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "Q", suit: "diamonds", both: false,
+        q: "حصل سوء تفاهم بين شريك حياتك وبين حد من أهلك (والدتك أو أختك مثلاً)، وإنت شايف إن أهلك هما اللي غلطانين.. هتتصرف إزاي عملياً؟",
+        f: "إزاي تحفظ كرامة شريكك من غير ما تخسر أهلك؟" },
+      { id: 24, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "J", suit: "diamonds", both: true,
+        q: "السكن في نفس العمارة أو نفس الشارع مع أهل أحد الطرفين.. شايفه ميزة وونس ولا مخاطرة بالخصوصية؟",
+        f: "وإيه قواعد الزيارات والتدخل في حياتنا؟" },
+      { id: 25, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "10", suit: "diamonds", both: false,
+        q: "جاتلك فرصة شغل أو مشروع أحلامك بس تمنه إن وقتك هيتسحب تماماً لمدة سنتين.. بتتوقع من شريك حياتك إيه في الفترة دي؟",
+        f: "ولو الفرصة دي جت للطرف التاني، رد فعلك هيكون إيه؟" },
+      { id: 26, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "9", suit: "diamonds", both: true,
+        q: "في البيت بعد الجواز، لما الاتنين يرجعوا من الشغل تعبانين.. شايف تقسيم شغل البيت والمسؤوليات بيمشي إزاي بالعدل؟",
+        f: "هل فيه حاجات بتعتبرها شغل ستات بس أو رجالة بس؟" },
+      { id: 27, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "8", suit: "diamonds", both: false,
+        q: "لو مرينا بأزمة مادية واضطرينا نقلل مصاريفنا للنص لمدة 6 شهور.. إيه أول بند هتضحي بيه فوراً، وإيه البند اللي صعب تستغنى عنه؟",
+        f: "بتتعامل إزاي نفسياً مع ضغط الفلوس؟" },
+      { id: 28, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "7", suit: "diamonds", both: true,
+        q: "فكرة تأجيل الخلفة أول سنة أو سنتين من الجواز عشان نعيش حياتنا ونستقر مادياً ونفسياً.. موافق عليها ولا مرفوضة؟",
+        f: "ونفسك في كام طفل؟" },
+      { id: 29, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "6", suit: "diamonds", both: false,
+        q: "لو جت فرصة هجرة أو شغل بره البلد لسنين طويلة بمستوى مادي ممتاز بس بعيد عن الأهل والصحاب.. هتسافر ولا هتتمسك ببلدك؟",
+        f: "وهل ممكن تضحي بفرصة زي دي عشان شريك حياتك؟" },
+      { id: 30, ch: 3, chTitle: "الفصل 3: الفلوس والأهل", rank: "★", suit: "diamonds", both: true,
+        q: "مين الشخص في عيلتك أو دايرتك اللي رأيه بيأثر في قراراتك المصيرية، وهل ده ممكن يأثر على قرارات بيتنا مستقبلاً؟",
+        f: "الحدود بين المشورة وبين القرار المستقل." },
+
+      // الفصل 4: الجوكر، الخطوط الحمراء، وما بعد الجواز (10)
+      { id: 31, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "★", suit: "clubs", both: true,
+        q: "باسوورد الموبايل وحسابات السوشيال ميديا.. هل المفروض تكون مفتوحة بينا كدليل ثقة، ولا دي مساحة خصوصية شخصية ممنوع الاقتراب منها؟",
+        f: "ليه اختارت الرأي ده بصراحة؟" },
+      { id: 32, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "A", suit: "clubs", both: false,
+        q: "إن أحد الطرفين يحكي تفاصيل خلافاتنا الزوجية لوالدته أو أخته أو صاحبه المقرب من باب الفضفضة.. ده مقبول عندك ولا خيانة لأسرار البيت؟",
+        f: "طب لو وصلنا لطريق مسدود ومحتاجين حكم، نلجأ لمين؟" },
+      { id: 33, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "K", suit: "clubs", both: true,
+        q: "في قاموسك الشخصي.. إيه هو التعريف الحقيقي لـ 'الخيانة' اللي ملهاش غفران ولا فرصة تانية؟",
+        f: "هل الكذب المتعمد وإخفاء أسرار كبيرة بيتساوى معاها؟" },
+      { id: 34, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "Q", suit: "clubs", both: true,
+        q: "بعد 10 سنين جواز، والانبهار بتاع البدايات هدي وبقت فيه مسؤوليات.. إيه الحاجة الواحدة اللي لو اختفت من علاقتنا هتحس إن العلاقة ماتت؟",
+        f: "الاحترام، الشغف، الحوار، ولا خفة الدم؟" },
+      { id: 35, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "J", suit: "clubs", both: false,
+        q: "إن كل طرف يخرج مع صحابه أو يسافر رحلة قصيرة لوحده من غير شريك حياته من باب التجديد.. حق طبيعي بعد الجواز ولا مرفوض؟",
+        f: "فين الخط الفاصل بين الحرية الشخصية وبين الإهمال؟" },
+      { id: 36, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "10", suit: "clubs", both: false,
+        q: "إيه أكتر خوف أو هاجس جواك من فكرة الجواز والمسؤولية بس مبتتكلمش عنه كتير قدام الناس؟",
+        f: "إزاي نقدر نطمن بعض من الخوف ده من دلوقتي؟" },
+      { id: 37, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "9", suit: "clubs", both: false,
+        q: "لو اختلفنا في تربية ولادنا مستقبلاً (طرف شايف حزم وعقاب، وطرف شايف احتواء ومرونة).. هنتصرف إزاي قدامهم؟",
+        f: "وإيه القيمة الواحدة اللي لازم نزرعها فيهم مهما حصل؟" },
+      { id: 38, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "8", suit: "clubs", both: false,
+        q: "إيه الحاجة اللي في شخصيتي أو طريقة تفكيري دلوقتي بتعجبك، بس خايف إنها تتحول لمشكلة بينا بعد الجواز؟",
+        f: "جاوب بصراحة تامة من غير مجاملة." },
+      { id: 39, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "7", suit: "clubs", both: true,
+        q: "لو عدا علينا وقت وحسينا إن الروتين والملل دخلوا علاقتنا.. مين اللي بيبادر بالتغيير وإزاي نرجع الروح بينا تاني؟",
+        f: "اديني فكرة عملية نلتزم بيها." },
+      { id: 40, ch: 4, chTitle: "الفصل 4: الجوكر والأسرار", rank: "★", suit: "clubs", both: true,
+        q: "ورقة الجوكر الأخيرة: لو لا قدر الله وصلنا في يوم لطريق مسدود، إيه المبدأ الأخلاقي اللي لازم يحكمنا وقت الانفصال؟",
+        f: "كارت بيكشف أصل الإنسان ومعدنه الحقيقي." }
+    ];
+
+    const RATE_INFO = {
+      green:  { label: "🟢 مريح ومتفقين", cls: "bg-emerald-500/20 border-emerald-500 text-emerald-950" },
+      yellow: { label: "🟡 محتاج تفاهم", cls: "bg-amber-400/25 border-amber-500 text-amber-950" },
+      red:    { label: "🔴 نقطة خلاف",   cls: "bg-rose-500/20 border-rose-500 text-rose-950" }
+    };
+
+    // ==================== 3. محرك MQTT عبر WSS مع Failover فوري ====================
+    const BROKERS = [
+      "wss://broker.emqx.io:8084/mqtt",
+      "wss://broker.hivemq.com:8884/mqtt"
+    ];
+
+    const appState = {
+      localMode: false,
+      role: "p1", // 'p1' | 'p2'
+      myName: "",
+      partnerName: "",
+      roomCode: "",
+      clientId: "fs_" + Math.random().toString(36).substring(2, 10),
+      mqttClient: null,
+      brokerIndex: 0,
+      heartbeatTimer: null,
+      deck: [],
+      index: 0,
+      turn: "p1",
+      round: {
+        p1Rate: null,
+        p2Rate: null,
+        doubleOn: false,
+        bothOn: false,
+        proofOn: false
+      },
+      powers: {
+        p1: { double: true, both: true, proof: true, veto: true },
+        p2: { double: true, both: true, proof: true, veto: true }
+      },
+      history: []
+    };
+
+    function setConnUI(status, text) {
+      const dot = document.getElementById("conn-dot");
+      const lbl = document.getElementById("conn-label");
+      const colors = {
+        green: "w-2.5 h-2.5 rounded-full bg-emerald-400",
+        amber: "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse",
+        red:   "w-2.5 h-2.5 rounded-full bg-rose-500"
+      };
+      dot.className = colors[status] || colors.amber;
+      lbl.textContent = text;
+    }
+
+    function getTopic() {
+      return `fialsamim/v3/room_${appState.roomCode}`;
+    }
+
+    function connectMqttRoom(onConnectedCallback) {
+      if (typeof mqtt === "undefined") {
+        setConnUI("red", "مكتبة الاتصال لم تتحمل — استخدم نفس الموبايل");
+        toast("تأكد من الإنترنت أو استخدم وضع 'نفس الموبايل'");
+        return;
+      }
+
+      if (appState.mqttClient) {
+        try { appState.mqttClient.end(true); } catch (e) {}
+        appState.mqttClient = null;
+      }
+
+      const url = BROKERS[appState.brokerIndex % BROKERS.length];
+      setConnUI("amber", "جاري الاتصال بالسيرفر...");
+
+      let switched = false;
+      const fallbackTimer = setTimeout(() => {
+        if (!appState.mqttClient || !appState.mqttClient.connected) {
+          switched = true;
+          appState.brokerIndex += 1;
+          connectMqttRoom(onConnectedCallback);
+        }
+      }, 4500);
+
+      const client = mqtt.connect(url, {
+        clientId: appState.clientId,
+        clean: true,
+        connectTimeout: 4000,
+        reconnectPeriod: 2000,
+        keepalive: 15
+      });
+
+      appState.mqttClient = client;
+
+      client.on("connect", () => {
+        clearTimeout(fallbackTimer);
+        setConnUI("green", "متصل بالسيرفر ⚡");
+        client.subscribe(getTopic(), { qos: 0 }, () => {
+          startHeartbeat();
+          if (typeof onConnectedCallback === "function") {
+            onConnectedCallback();
+            onConnectedCallback = null;
+          }
+        });
+      });
+
+      client.on("message", (_topic, payload) => {
+        try {
+          const msg = JSON.parse(payload.toString());
+          if (!msg || msg.senderId === appState.clientId) return;
+          handleNetMessage(msg);
+        } catch (e) {}
+      });
+
+      client.on("offline", () => {
+        if (!switched) setConnUI("amber", "إعادة ربط بالشبكة...");
+      });
+
+      client.on("error", () => {
+        if (!switched) {
+          clearTimeout(fallbackTimer);
+          switched = true;
+          appState.brokerIndex += 1;
+          connectMqttRoom(onConnectedCallback);
+        }
+      });
+    }
+
+    function publishMsg(data) {
+      if (appState.localMode) return;
+      if (appState.mqttClient && appState.mqttClient.connected) {
+        const packet = JSON.stringify({
+          ...data,
+          senderId: appState.clientId,
+          ts: Date.now()
+        });
+        appState.mqttClient.publish(getTopic(), packet, { qos: 0 });
+      }
+    }
+
+    function startHeartbeat() {
+      if (appState.heartbeatTimer) clearInterval(appState.heartbeatTimer);
+      appState.heartbeatTimer = setInterval(() => {
+        if (appState.roomCode && !appState.localMode) {
+          publishMsg({
+            type: "PING",
+            role: appState.role,
+            name: appState.myName
+          });
+        }
+      }, 3000);
+    }
+
+    function forceReconnectServer() {
+      if (appState.localMode || !appState.roomCode) {
+        toast("اختر إنشاء طاولة أو انضمام بكود أولاً");
+        return;
+      }
+      appState.brokerIndex += 1;
+      connectMqttRoom(() => {
+        toast("تم تنشيط الاتصال بالسيرفر ⚡");
+        if (appState.role === "p2") {
+          publishMsg({ type: "JOIN_REQ", name: appState.myName });
+        } else {
+          broadcastFullSync();
+        }
+      });
+    }
+
+    // ==================== 4. إعداد الغرف والمزامنة اللحظية ====================
+    document.addEventListener("DOMContentLoaded", () => {
+      const roomParam = new URLSearchParams(window.location.search).get("room");
+      if (roomParam) {
+        switchTab("join");
+        document.getElementById("join-code").value = roomParam.toUpperCase().trim();
+      }
+    });
+
+    function switchTab(t) {
+      ["create", "join", "local"].forEach(id => {
+        const btn = document.getElementById(`tab-${id}`);
+        const pnl = document.getElementById(`panel-${id}`);
+        if (id === t) {
+          btn.className = "py-2 rounded-xl text-xs font-black bg-amber-400 text-[#04150d]";
+          pnl.classList.remove("hidden");
+        } else {
+          btn.className = "py-2 rounded-xl text-xs font-bold text-emerald-100/75";
+          pnl.classList.add("hidden");
+        }
+      });
+    }
+
+    function buildDeck(count) {
+      const perCh = Math.floor(count / 4);
+      return [
+        ...CARDS_40.filter(c => c.ch === 1).slice(0, perCh),
+        ...CARDS_40.filter(c => c.ch === 2).slice(0, perCh),
+        ...CARDS_40.filter(c => c.ch === 3).slice(0, perCh),
+        ...CARDS_40.filter(c => c.ch === 4).slice(0, perCh)
+      ];
+    }
+
+    function makeCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function createOnlineRoom() {
+      const name = document.getElementById("player-name").value.trim();
+      if (!name) {
+        toast("اكتب اسمك الأول!");
+        document.getElementById("player-name").focus();
+        return;
+      }
+      const len = parseInt(document.querySelector('input[name="deck-len"]:checked')?.value || "24", 10);
+      appState.localMode = false;
+      appState.role = "p1";
+      appState.myName = name;
+      appState.partnerName = "";
+      appState.roomCode = makeCode();
+      appState.deck = buildDeck(len);
+      appState.index = 0;
+      appState.turn = "p1";
+      appState.history = [];
+
+      connectMqttRoom(() => {
+        document.getElementById("landing-screen").classList.add("hidden");
+        document.getElementById("lobby-screen").classList.remove("hidden");
+        document.getElementById("lobby-code-text").textContent = appState.roomCode;
+        document.getElementById("lobby-info-badge").textContent = `${len} كارت • 4 فصول`;
+        document.getElementById("lobby-p1-name").textContent = `${name} (إنت)`;
+        SFX.beep(520, 0.1);
+      });
+    }
+
+    function joinOnlineRoom() {
+      const name = document.getElementById("player-name").value.trim();
+      if (!name) {
+        toast("اكتب اسمك الأول!");
+        document.getElementById("player-name").focus();
+        return;
+      }
+      const code = document.getElementById("join-code").value.trim().toUpperCase();
+      if (code.length < 4) {
+        toast("اكتب كود الطاولة المكون من 4 حروف!");
+        return;
+      }
+
+      appState.localMode = false;
+      appState.role = "p2";
+      appState.myName = name;
+      appState.roomCode = code;
+
+      connectMqttRoom(() => {
+        publishMsg({ type: "JOIN_REQ", name });
+        const retryJoin = setInterval(() => {
+          if (appState.partnerName || appState.localMode) {
+            clearInterval(retryJoin);
+          } else {
+            publishMsg({ type: "JOIN_REQ", name });
+          }
+        }, 1200);
+        setTimeout(() => clearInterval(retryJoin), 15000);
+      });
+    }
+
+    function handleNetMessage(msg) {
+      switch (msg.type) {
+        case "PING":
+          if (msg.name && !appState.partnerName) {
+            appState.partnerName = msg.name;
+          }
+          if (appState.role === "p1" && msg.role === "p2" && !document.getElementById("lobby-screen").classList.contains("hidden")) {
+            onGuestJoinedLobby(msg.name);
+          }
+          break;
+
+        case "JOIN_REQ":
+          if (appState.role === "p1") {
+            onGuestJoinedLobby(msg.name);
+            broadcastFullSync();
+          }
+          break;
+
+        case "SYNC_STATE":
+          if (appState.role === "p2") {
+            appState.partnerName = msg.p1Name;
+            appState.deck = msg.deck;
+            appState.index = msg.index;
+            appState.turn = msg.turn;
+            appState.round = msg.round;
+            appState.powers = msg.powers;
+            appState.history = msg.history;
+
+            if (!msg.started) {
+              document.getElementById("landing-screen").classList.add("hidden");
+              document.getElementById("lobby-screen").classList.remove("hidden");
+              document.getElementById("lobby-code-text").textContent = appState.roomCode;
+              document.getElementById("lobby-info-badge").textContent = `${appState.deck.length} كارت • 4 فصول`;
+              document.getElementById("lobby-p1-name").textContent = msg.p1Name;
+              document.getElementById("lobby-p2-name").textContent = `${appState.myName} (إنت)`;
+              document.getElementById("lobby-p2-name").className = "text-xs font-black text-white";
+              document.getElementById("lobby-p2-status").textContent = "متصل ✓";
+              document.getElementById("btn-launch-text").textContent = `في انتظار ${msg.p1Name} يبدأ اللعب...`;
+            } else {
+              document.getElementById("landing-screen").classList.add("hidden");
+              document.getElementById("lobby-screen").classList.add("hidden");
+              document.getElementById("game-screen").classList.remove("hidden");
+              renderTable();
+            }
+          }
+          break;
+
+        case "START_GAME":
+          SFX.beep(620, 0.12);
+          document.getElementById("lobby-screen").classList.add("hidden");
+          document.getElementById("game-screen").classList.remove("hidden");
+          renderTable();
+          break;
+
+        case "RATE":
+          if (msg.role === "p1") appState.round.p1Rate = msg.rating;
+          else appState.round.p2Rate = msg.rating;
+          SFX.beep(320, 0.08);
+          if (appState.round.p1Rate && appState.round.p2Rate) {
+            recordCardResult();
+          }
+          renderTable();
+          break;
+
+        case "NEXT":
+          moveNextCard();
+          break;
+
+        case "POWER":
+          applyPower(msg.role, msg.power);
+          break;
+
+        case "EMOJI":
+          floatEmoji(msg.emoji);
+          break;
+
+        case "FINISH":
+          showFinalReport();
+          break;
+      }
+    }
+
+    function onGuestJoinedLobby(guestName) {
+      appState.partnerName = guestName;
+      SFX.beep(650, 0.12);
+      document.getElementById("lobby-p2-name").textContent = guestName;
+      document.getElementById("lobby-p2-name").className = "text-xs font-black text-white";
+      document.getElementById("lobby-p2-icon").textContent = "♥";
+      document.getElementById("lobby-p2-icon").className = "w-7 h-7 rounded-xl bg-rose-500 text-white flex items-center justify-center font-black text-xs";
+      document.getElementById("lobby-p2-status").textContent = "متصل ✓";
+      document.getElementById("lobby-p2-status").className = "text-[11px] font-bold text-emerald-300 bg-emerald-500/20 px-2.5 py-0.5 rounded-full";
+      document.getElementById("lobby-p2-card").className = "flex items-center justify-between bg-[#04150d] p-2.5 rounded-2xl border border-rose-400/40";
+
+      const btn = document.getElementById("btn-launch-game");
+      btn.disabled = false;
+      document.getElementById("btn-launch-text").textContent = "♠ وزّع الكروت وابدأ الجلسة";
+    }
+
+    function broadcastFullSync(started = false) {
+      if (appState.role !== "p1") return;
+      publishMsg({
+        type: "SYNC_STATE",
+        started,
+        p1Name: appState.myName,
+        deck: appState.deck,
+        index: appState.index,
+        turn: appState.turn,
+        round: appState.round,
+        powers: appState.powers,
+        history: appState.history
+      });
+    }
+
+    function hostStartGame() {
+      if (appState.role !== "p1") return;
+      SFX.beep(660, 0.12);
+      publishMsg({ type: "START_GAME" });
+      broadcastFullSync(true);
+      document.getElementById("lobby-screen").classList.add("hidden");
+      document.getElementById("game-screen").classList.remove("hidden");
+      renderTable();
+    }
+
+    // ==================== 5. اللعب المحلي على نفس الجهاز ====================
+    function startLocalMatch() {
+      const p1 = document.getElementById("player-name").value.trim() || "الطرف الأول";
+      const p2 = document.getElementById("local-p2-name").value.trim() || "الطرف الثاني";
+      const len = parseInt(document.getElementById("local-deck-len").value, 10);
+
+      appState.localMode = true;
+      appState.role = "p1";
+      appState.myName = p1;
+      appState.partnerName = p2;
+      appState.deck = buildDeck(len);
+      appState.index = 0;
+      appState.turn = "p1";
+      appState.history = [];
+
+      setConnUI("green", "وضع نفس الموبايل جاهز 📱");
+      document.getElementById("landing-screen").classList.add("hidden");
+      document.getElementById("game-screen").classList.remove("hidden");
+      renderTable();
+    }
+
+    // ==================== 6. منطق الطاولة والتقييم السرّي ====================
+    function nameOf(role) {
+      if (appState.localMode) return role === "p1" ? appState.myName : appState.partnerName;
+      return role === appState.role ? appState.myName : (appState.partnerName || "الطرف الثاني");
+    }
+
+    function renderTable() {
+      if (appState.index >= appState.deck.length) {
+        showFinalReport();
+        return;
+      }
+
+      const card = appState.deck[appState.index];
+      const s = SUITS[card.suit];
+      const activeRole = appState.localMode
+        ? (!appState.round.p1Rate ? "p1" : "p2")
+        : appState.role;
+
+      // الهيدر
+      document.getElementById("ui-chapter").textContent = card.chTitle;
+      document.getElementById("ui-progress-text").textContent = `${appState.index + 1} / ${appState.deck.length}`;
+      document.getElementById("ui-progress-bar").style.width = `${Math.round(((appState.index + 1) / appState.deck.length) * 100)}%`;
+
+      if (appState.history.length === 0) {
+        document.getElementById("ui-compat").textContent = "--%";
+      } else {
+        const got = appState.history.reduce((a, b) => a + b.earned, 0);
+        const max = appState.history.reduce((a, b) => a + b.max, 0);
+        document.getElementById("ui-compat").textContent = `${Math.round((got / max) * 100)}%`;
+      }
+
+      // من عليه الدور يجاوب بصوته؟
+      const turnEl = document.getElementById("ui-turn-text");
+      if (card.both || appState.round.bothOn) {
+        turnEl.textContent = "السؤال ليكم انتوا الاتنين — جاوبوا بصوتكم!";
+      } else {
+        turnEl.textContent = `دور "${nameOf(appState.turn)}" يجاوب بصوته`;
+      }
+
+      // شارات القوى المفعلة
+      const mods = document.getElementById("c-modifiers");
+      mods.innerHTML = "";
+      if (appState.round.doubleOn) mods.innerHTML += `<span class="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-[10px]">🔥 دبل 2x</span>`;
+      if (appState.round.bothOn) mods.innerHTML += `<span class="px-2 py-0.5 rounded-lg bg-sky-500 text-white font-black text-[10px]">🔄 إحنا الاتنين</span>`;
+      if (appState.round.proofOn) mods.innerHTML += `<span class="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-black text-[10px]">🕵️ مطلوب موقف حقيقي</span>`;
+
+      // تفاصيل الورقة
+      document.getElementById("card-corner-r").className = `flex flex-col items-center leading-none font-black ${s.color}`;
+      document.getElementById("card-corner-l").className = `flex flex-col items-center leading-none font-black ${s.color}`;
+      document.getElementById("c-rank-1").textContent = card.rank;
+      document.getElementById("c-suit-1").textContent = s.sym;
+      document.getElementById("c-rank-2").textContent = card.rank;
+      document.getElementById("c-suit-2").textContent = s.sym;
+      document.getElementById("c-suit-3").textContent = s.sym;
+      document.getElementById("c-suit-3").className = `text-xs font-black ${s.color}`;
+      document.getElementById("c-suit-badge").textContent = s.label;
+      document.getElementById("c-footer-ch").textContent = card.chTitle;
+      document.getElementById("c-question").textContent = card.q;
+      document.getElementById("c-followup").textContent = card.f;
+
+      // حالة أزرار القوى الخاصة
+      const myPwr = appState.powers[activeRole];
+      const bothDone = !!(appState.round.p1Rate && appState.round.p2Rate);
+      document.getElementById("pwr-double").disabled = !myPwr.double || bothDone || appState.round.doubleOn;
+      document.getElementById("pwr-both").disabled = !myPwr.both || bothDone || card.both || appState.round.bothOn;
+      document.getElementById("pwr-proof").disabled = !myPwr.proof || bothDone || appState.round.proofOn;
+      document.getElementById("pwr-veto").disabled = !myPwr.veto || bothDone;
+
+      // مراحل الورقة الثلاث
+      const sRate = document.getElementById("stage-rate");
+      const sWait = document.getElementById("stage-wait");
+      const sRev = document.getElementById("stage-reveal");
+
+      const myRate = activeRole === "p1" ? appState.round.p1Rate : appState.round.p2Rate;
+
+      if (bothDone) {
+        sRate.classList.add("hidden");
+        sWait.classList.add("hidden");
+        sRev.classList.remove("hidden");
+        renderRevealBox();
+      } else if (myRate && !appState.localMode) {
+        sRate.classList.add("hidden");
+        sRev.classList.add("hidden");
+        sWait.classList.remove("hidden");
+        const other = activeRole === "p1" ? "p2" : "p1";
+        document.getElementById("wait-msg").textContent = `مستنيين "${nameOf(other)}" يختار كارت تقييمه...`;
+        document.getElementById("my-locked-text").textContent = RATE_INFO[myRate].label;
+      } else {
+        sRate.classList.remove("hidden");
+        sWait.classList.add("hidden");
+        sRev.classList.add("hidden");
+        document.getElementById("rate-prompt").textContent = appState.localMode
+          ? `دور "${nameOf(activeRole)}" يختار تقييمه في السر:`
+          : "بعد ما تسمع الإجابة.. ارمي كارت تقييمك في السر:";
+      }
+    }
+
+    function submitSecretRating(val) {
+      const activeRole = appState.localMode
+        ? (!appState.round.p1Rate ? "p1" : "p2")
+        : appState.role;
+
+      if (activeRole === "p1") appState.round.p1Rate = val;
+      else appState.round.p2Rate = val;
+
+      SFX.beep(360, 0.08);
+      publishMsg({ type: "RATE", role: activeRole, rating: val });
+
+      if (appState.round.p1Rate && appState.round.p2Rate) {
+        recordCardResult();
+      }
+      renderTable();
+    }
+
+    function recordCardResult() {
+      const card = appState.deck[appState.index];
+      if (appState.history.some(h => h.card.id === card.id)) return;
+
+      const r1 = appState.round.p1Rate;
+      const r2 = appState.round.p2Rate;
+      const scoreMap = { green: 100, yellow: 50, red: 0 };
+      const mult = appState.round.doubleOn ? 2 : 1;
+
+      const earned = Math.round(((scoreMap[r1] + scoreMap[r2]) / 2) * mult);
+      const max = 100 * mult;
+
+      let status = "yellow";
+      if (r1 === "red" || r2 === "red") status = "red";
+      else if (r1 === "green" && r2 === "green") status = "green";
+
+      SFX.beep(status === "green" ? 740 : status === "red" ? 210 : 480, 0.14);
+
+      appState.history.push({ card, r1, r2, status, earned, max });
+    }
+
+    function renderRevealBox() {
+      const r1 = appState.round.p1Rate;
+      const r2 = appState.round.p2Rate;
+
+      const b1 = document.getElementById("rev-box-1");
+      const b2 = document.getElementById("rev-box-2");
+      b1.className = `rounded-2xl p-2 border-2 ${RATE_INFO[r1].cls}`;
+      b2.className = `rounded-2xl p-2 border-2 ${RATE_INFO[r2].cls}`;
+
+      document.getElementById("rev-name-1").textContent = nameOf("p1");
+      document.getElementById("rev-val-1").textContent = RATE_INFO[r1].label;
+      document.getElementById("rev-name-2").textContent = nameOf("p2");
+      document.getElementById("rev-val-2").textContent = RATE_INFO[r2].label;
+
+      const banner = document.getElementById("reveal-banner");
+      if (r1 === "green" && r2 === "green") {
+        banner.className = "text-center py-1 px-2 rounded-xl text-xs font-black border border-emerald-500 bg-emerald-500/20 text-emerald-900";
+        banner.textContent = "✨ توافق كامل! انتوا الاتنين مرتاحين للنقطة دي";
+      } else if (r1 === "red" || r2 === "red") {
+        banner.className = "text-center py-1 px-2 rounded-xl text-xs font-black border border-rose-500 bg-rose-500/20 text-rose-900";
+        banner.textContent = "⚠️ فيه كارت أحمر اتكشف — اتكلموا فيه بوضوح دلوقتي";
+      } else {
+        banner.className = "text-center py-1 px-2 rounded-xl text-xs font-black border border-amber-500 bg-amber-400/25 text-amber-950";
+        banner.textContent = "🟡 نقطة محتاجة تفاهم وتقريب وجهات نظر";
+      }
+
+      document.getElementById("btn-next").textContent =
+        appState.index + 1 >= appState.deck.length ? "عرض التقرير الختامي ←" : "اسحب الورقة الجاية ←";
+    }
+
+    function triggerNextCard() {
+      publishMsg({ type: "NEXT" });
+      moveNextCard();
+    }
+
+    function moveNextCard() {
+      appState.index += 1;
+      appState.turn = appState.turn === "p1" ? "p2" : "p1";
+      appState.round = { p1Rate: null, p2Rate: null, doubleOn: false, bothOn: false, proofOn: false };
+
+      if (appState.index >= appState.deck.length) {
+        showFinalReport();
+      } else {
+        SFX.beep(520, 0.08);
+        const box = document.getElementById("card-container");
+        box.classList.remove("animate-pop");
+        void box.offsetWidth;
+        box.classList.add("animate-pop");
+        renderTable();
+      }
+    }
+
+    // ==================== 7. كروت القوى الخاصة والإيموجي ====================
+    function activatePower(type) {
+      const activeRole = appState.localMode
+        ? (!appState.round.p1Rate ? "p1" : "p2")
+        : appState.role;
+      if (!appState.powers[activeRole][type]) return;
+
+      applyPower(activeRole, type);
+      publishMsg({ type: "POWER", role: activeRole, power: type });
+    }
+
+    function applyPower(role, type) {
+      appState.powers[role][type] = false;
+      SFX.beep(780, 0.12);
+      const who = nameOf(role);
+
+      if (type === "double") {
+        appState.round.doubleOn = true;
+        toast(`🔥 ${who} لعب "دبل 2x"! نقط الكارت ده اتضاعفت.`);
+        renderTable();
+      } else if (type === "both") {
+        appState.round.bothOn = true;
+        toast(`🔄 ${who} لعب "إحنا الاتنين"! لازم انتوا الاتنين تجاوبوا.`);
+        renderTable();
+      } else if (type === "proof") {
+        appState.round.proofOn = true;
+        toast(`🕵️ ${who} لعب "اديني موقف"! مطلوب مثال من الواقع.`);
+        renderTable();
+      } else if (type === "veto") {
+        toast(`🛑 ${who} استخدم "فيتو"! تم تخطي الكارت.`);
+        moveNextCard();
+      }
+    }
+
+    function sendEmoji(emoji) {
+      floatEmoji(emoji);
+      publishMsg({ type: "EMOJI", emoji });
+    }
+
+    function floatEmoji(emoji) {
+      const el = document.createElement("div");
+      el.className = "floating-emoji";
+      el.textContent = emoji;
+      el.style.left = `${20 + Math.random() * 60}%`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1850);
+    }
+
+    function finishEarly() {
+      if (!appState.history.length) {
+        toast("قيّموا كارت واحد على الأقل الأول!");
+        return;
+      }
+      publishMsg({ type: "FINISH" });
+      showFinalReport();
+    }
+
+    // ==================== 8. التقرير الختامي والمشاركة ====================
+    function showFinalReport() {
+      SFX.beep(700, 0.15);
+      document.getElementById("game-screen").classList.add("hidden");
+      document.getElementById("report-screen").classList.remove("hidden");
+
+      const p1 = nameOf("p1");
+      const p2 = nameOf("p2");
+      document.getElementById("rep-names").textContent = `${p1} و ${p2}`;
+
+      const got = appState.history.reduce((a, b) => a + b.earned, 0);
+      const max = appState.history.reduce((a, b) => a + b.max, 0);
+      const pct = max > 0 ? Math.round((got / max) * 100) : 0;
+
+      document.getElementById("rep-pct").textContent = `${pct}%`;
+      document.getElementById("rep-verdict").textContent =
+        pct >= 80 ? "تناغم وتفاهم عالي ✨" : pct >= 55 ? "توافق جيد مع مواضيع للنقاش 🤝" : "اختلافات جوهرية محتاجة صراحة 💡";
+
+      document.getElementById("rep-g").textContent = appState.history.filter(h => h.status === "green").length;
+      document.getElementById("rep-y").textContent = appState.history.filter(h => h.status === "yellow").length;
+      document.getElementById("rep-r").textContent = appState.history.filter(h => h.status === "red").length;
+
+      const revisit = appState.history.filter(h => h.status !== "green");
+      const list = document.getElementById("rep-list");
+      if (!revisit.length) {
+        list.innerHTML = `<li class="bg-emerald-500/15 border border-emerald-400/30 rounded-xl p-2 text-center text-emerald-300 font-bold">كل الكروت كانت خضراء ومريحة 💚</li>`;
+      } else {
+        list.innerHTML = revisit.map(item => `
+          <li class="${item.status === 'red' ? 'bg-rose-500/20 border-rose-400/35' : 'bg-amber-500/15 border-amber-400/30'} border rounded-xl p-2">
+            <div>${item.status === 'red' ? '🔴' : '🟡'} <strong>${item.card.q}</strong></div>
+            <div class="text-[10px] text-emerald-100/80 mt-0.5">${p1}: ${RATE_INFO[item.r1].label} | ${p2}: ${RATE_INFO[item.r2].label}</div>
+          </li>
+        `).join("");
+      }
+    }
+
+    function copyCodeOnly() {
+      copyText(appState.roomCode, `تم نسخ الكود: ${appState.roomCode}`);
+    }
+
+    function copyInviteLink() {
+      const base = window.location.href.split("?")[0];
+      const msg = `تعالى نلعب "كوتشينة في الصميم" أونلاين 🃏⚡\nافتح الرابط ده: ${base}?room=${appState.roomCode}\nأو اكتب الكود: ${appState.roomCode}`;
+      copyText(msg, "تم نسخ رابط الدعوة! ابعته على واتساب");
+    }
+
+    function copyReportSummary() {
+      const p1 = nameOf("p1");
+      const p2 = nameOf("p2");
+      const pct = document.getElementById("rep-pct").textContent;
+      const g = document.getElementById("rep-g").textContent;
+      const y = document.getElementById("rep-y").textContent;
+      const r = document.getElementById("rep-r").textContent;
+      const msg = `🃏 ملخص جلسة "كوتشينة في الصميم" بين ${p1} و ${p2}:\n• التوافق العام: ${pct}\n• 🟢 متفقين: ${g} | 🟡 تفاهم: ${y} | 🔴 خلاف: ${r}`;
+      copyText(msg, "تم نسخ ملخص الجلسة!");
+    }
+
+    function copyText(str, okMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        toast(okMsg);
+      } catch (e) {
+        toast("تعذر النسخ التلقائي");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function resetHome() {
+      if (appState.heartbeatTimer) clearInterval(appState.heartbeatTimer);
+      if (appState.mqttClient) {
+        try { appState.mqttClient.end(true); } catch (e) {}
+        appState.mqttClient = null;
+      }
+      appState.roomCode = "";
+      document.getElementById("lobby-screen").classList.add("hidden");
+      document.getElementById("game-screen").classList.add("hidden");
+      document.getElementById("report-screen").classList.add("hidden");
+      document.getElementById("landing-screen").classList.remove("hidden");
+      setConnUI("amber", "جاهز للاتصال السريع ⚡");
+    }
+
+    let toastTimer;
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      el.classList.remove("opacity-0");
+      el.classList.add("opacity-100");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove("opacity-100");
+        el.classList.add("opacity-0");
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
