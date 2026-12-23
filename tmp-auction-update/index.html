@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مزاد القيم والحياة</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131b2e;
+      --card-2: #1a243d;
+      --gold: #f5b942;
+      --gold-dim: rgba(245, 185, 66, 0.16);
+      --accent: #6366f1;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .status-pill.online { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .status-pill.local { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; color: var(--gold); text-align: center; }
+    .sub { margin: 0 0 16px; font-size: 13px; color: var(--muted); text-align: center; line-height: 1.6; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    input:focus { border-color: var(--gold); }
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(135deg, #f5b942, #d97706); color: #111827; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .divider {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 12px 0;
+      position: relative;
+    }
+    .room-box {
+      background: var(--gold-dim);
+      border: 1px dashed var(--gold);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .room-code {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 5px;
+      color: var(--gold);
+      margin: 4px 0 8px;
+      direction: ltr;
+    }
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .wallet { text-align: center; }
+    .wallet .name { font-size: 12px; color: var(--muted); }
+    .wallet .coins { font-size: 17px; font-weight: 800; color: var(--gold); }
+    .round-badge {
+      background: var(--card-2);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .cat-tag {
+      display: inline-block;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--gold-dim);
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .item-title { font-size: 20px; font-weight: 800; margin: 0 0 8px; }
+    .item-desc { font-size: 14px; color: #cbd5e1; line-height: 1.65; margin: 0 0 14px; }
+    .bid-display {
+      text-align: center;
+      background: var(--card-2);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .bid-num { font-size: 32px; font-weight: 900; color: var(--gold); }
+    .quick-bids {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 4px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip:active { background: var(--gold-dim); border-color: var(--gold); }
+    .powers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .power-btn {
+      background: #1e1b4b;
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      color: #c7d2fe;
+      padding: 9px 8px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .power-btn.active { background: #4338ca; color: #fff; border-color: #a5b4fc; }
+    .power-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .reveal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .reveal-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .reveal-card .who { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .reveal-card .val { font-size: 24px; font-weight: 900; color: var(--gold); }
+    .bar-row { margin-bottom: 12px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-track {
+      height: 10px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-me { background: var(--gold); height: 100%; }
+    .bar-partner { background: var(--accent); height: 100%; }
+    .stat-box {
+      background: var(--card-2);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-right: 4px solid var(--gold);
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      z-index: 999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <strong>⚖️ مزاد القيم والحياة</strong>
+    <span id="connPill" class="status-pill"><span class="dot"></span><span id="connText">جاري الاتصال...</span></span>
+  </div>
+
+  <!-- شاشة البداية -->
+  <div id="screenHome" class="panel">
+    <h1>مزاد القيم والحياة</h1>
+    <p class="sub">لكل واحد منكم <strong>1000 عملة ذهبية</strong> فقط.<br>زايدوا في السر على القيم والمواقف التي تهمكم فعلاً، واكتشفوا خريطة أولوياتكم الحقيقية بالأرقام.</p>
+
+    <label>اسمك</label>
+    <input id="playerName" type="text" placeholder="اكتب اسمك هنا..." maxlength="20" />
+
+    <button class="btn btn-gold" onclick="createOnlineRoom()">إنشاء غرفة مزاد أونلاين</button>
+
+    <div class="divider">— أو انضم لغرفة موجودة —</div>
+
+    <div class="row">
+      <input id="joinCodeInput" type="text" placeholder="كود الغرفة (4 حروف)" maxlength="4" style="text-transform:uppercase; margin-bottom:0; text-align:center; letter-spacing:3px;" />
+      <button class="btn btn-accent" onclick="joinOnlineRoom()">دخول</button>
+    </div>
+
+    <div class="divider">— أو العبوا على نفس الموبايل —</div>
+    <button class="btn btn-ghost" onclick="startLocalMode()">بدء لعب مشترك على موبايل واحد</button>
+  </div>
+
+  <!-- صالة الانتظار -->
+  <div id="screenLobby" class="panel hidden">
+    <h1>صالة المزاد</h1>
+    <div class="room-box">
+      <div style="font-size:12px; color:var(--muted);">كود الغرفة</div>
+      <div id="displayRoomCode" class="room-code">----</div>
+      <button class="btn btn-gold" style="padding:10px; font-size:13px;" onclick="shareRoomLink()">نسخ رابط الدعوة المباشر 📋</button>
+    </div>
+    <p id="lobbyStatus" class="sub">في انتظار انضمام الطرف الثاني...</p>
+    <button id="startHostBtn" class="btn btn-accent hidden" onclick="hostStartGame()">بدء المزاد الآن 🚀</button>
+  </div>
+
+  <!-- شاشة المزاد -->
+  <div id="screenGame" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+    <div class="hud">
+      <div class="wallet">
+        <div id="meLabel" class="name">أنت</div>
+        <div id="meCoins" class="coins">1000 🪙</div>
+      </div>
+      <div class="round-badge">
+        بند <span id="roundIdx">1</span> / <span id="roundTotal">15</span>
+      </div>
+      <div class="wallet">
+        <div id="partnerLabel" class="name">الشريك</div>
+        <div id="partnerCoins" class="coins">1000 🪙</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <span id="itemCat" class="cat-tag">المحور</span>
+      <h2 id="itemTitle" class="item-title">عنوان القيمة</h2>
+      <p id="itemDesc" class="item-desc">وصف البند المعروض في المزاد.</p>
+
+      <!-- منطقة المزايدة -->
+      <div id="biddingArea">
+        <div id="turnBanner" style="font-size:12px; color:var(--gold); text-align:center; margin-bottom:6px; font-weight:700;"></div>
+        <div class="bid-display">
+          <div style="font-size:12px; color:var(--muted);">مزايدتك على هذا البند</div>
+          <div class="bid-num"><span id="currentBidVal">0</span> 🪙</div>
+        </div>
+
+        <div class="quick-bids">
+          <button class="chip" onclick="adjustBid(25)">+25</button>
+          <button class="chip" onclick="adjustBid(50)">+50</button>
+          <button class="chip" onclick="adjustBid(100)">+100</button>
+          <button class="chip" onclick="setBidZero()">تصفير (0)</button>
+        </div>
+
+        <div class="powers">
+          <button id="pwrDouble" class="power-btn" onclick="toggleDouble()">🔥 مضاعفة 2x (متاح)</button>
+          <button id="pwrPeek" class="power-btn" onclick="usePeek()">🕵️ كشف مزايدة الشريك</button>
+        </div>
+
+        <button id="lockBidBtn" class="btn btn-gold" onclick="lockMyBid()">تثبيت المزايدة 🔒</button>
+        <p id="waitPartnerMsg" class="sub hidden" style="margin-top:10px; margin-bottom:0;">تم تثبيت مزايدتك! في انتظار تثبيت الطرف الآخر...</p>
+      </div>
+
+      <!-- منطقة كشف الجولة -->
+      <div id="revealArea" class="hidden">
+        <div class="reveal-grid">
+          <div class="reveal-card">
+            <div id="revMeName" class="who">أنت</div>
+            <div id="revMeVal" class="val">0 🪙</div>
+            <div id="revMeTag" style="font-size:11px; color:var(--gold); margin-top:4px;"></div>
+          </div>
+          <div class="reveal-card">
+            <div id="revPartnerName" class="who">الشريك</div>
+            <div id="revPartnerVal" class="val">0 🪙</div>
+            <div id="revPartnerTag" style="font-size:11px; color:var(--gold); margin-top:4px;"></div>
+          </div>
+        </div>
+        <div id="roundInsight" class="stat-box"></div>
+        <button id="nextRoundBtn" class="btn btn-accent" onclick="goNextRound()">البند التالي ⬅️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة التقرير النهائي -->
+  <div id="screenReport" class="panel hidden">
+    <h1>📊 خريطة الأولويات والتوافق</h1>
+    <p class="sub">تحليل طريقة استثمار رصيد الـ 1000 عملة لكل منكما</p>
+
+    <div id="personaSummary" class="stat-box"></div>
+    <div id="axisBars" style="margin:14px 0;"></div>
+    <div id="topMatchBox" class="stat-box"></div>
+    <div id="topGapBox" class="stat-box" style="border-right-color: var(--red);"></div>
+
+    <div class="row" style="margin-top:14px;">
+      <button class="btn btn-gold" onclick="copyReport()">نسخ النتيجة 📋</button>
+      <button class="btn btn-ghost" onclick="location.reload()">جولة جديدة 🔄</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const ITEMS = [
+  { id: 1, cat: "العاطفة والرومانسية", axis: "emotion", title: "الشغف والانبهار الدائم", desc: "أن تظل بينكما روح البدايات، المفاجآت، والرومانسية حتى بعد مرور سنوات طويلة ومسؤوليات الحياة." },
+  { id: 2, cat: "الأمان والاستقرار", axis: "security", title: "الاستقرار المادي والوفرة", desc: "دخل مادي مريح يؤمّن لكما مستوى معيشة كريماً ومستقبلاً آمناً دون ضغوط ديون أو قلق مستمر." },
+  { id: 3, cat: "الحرية والذات", axis: "freedom", title: "المساحة الشخصية والحرية الفردية", desc: "أن يحتفظ كل منكما بهواياته، أصدقائه، ووقته الخاص دون حصار أو شعور بالذنب." },
+  { id: 4, cat: "العيلة والحدود", axis: "family", title: "الاستقلالية التامة للبيت", desc: "قرارات بيتكما تخرج من بينكما فقط دون تدخل أو وصاية من أي طرف خارجي مهما كان قريباً." },
+  { id: 5, cat: "العاطفة والرومانسية", axis: "emotion", title: "الاعتذار السريع وجبر الخاطر", desc: "ألا يبيت أحدكما حزيناً أو مكسور الخاطر، وأن تكون كرامة العلاقة أهم من فكرة من المخطئ." },
+  { id: 6, cat: "الأمان والاستقرار", axis: "security", title: "الوضوح التام والشفافية المطلقة", desc: "حياة بلا أسرار أو مناطق رمادية؛ كل شيء مكشوف وواضح بينكما بصدق تام." },
+  { id: 7, cat: "الحرية والذات", axis: "freedom", title: "دعم الطموح والنجاح المهني", desc: "شريك يشجعك على تحقيق أحلامك في العمل أو السفر حتى لو أخذ ذلك من وقتكما معاً لفترة." },
+  { id: 8, cat: "العيلة والحدود", axis: "family", title: "الدفء العائلي والقرب من الأهل", desc: "علاقة قوية ومترابطة مع عائلتيكما، وزيارات وود مستمر يجعل الأهل جزءاً جميلاً من حياتكما." },
+  { id: 9, cat: "العاطفة والرومانسية", axis: "emotion", title: "لغة الحب والتعبير المستمر", desc: "سماع كلام الحب والاهتمام والتقدير بشكل يومي وواضح دون خجل أو تعوّد يطفئ المشاعر." },
+  { id: 10, cat: "الأمان والاستقرار", axis: "security", title: "الهدوء النفسي وبيت بلا صراخ", desc: "بيت يمثل ملاذاً آمناً وهادئاً بعيداً عن العصبية، الصوت العالي، والخلافات المتكررة." },
+  { id: 11, cat: "الحرية والذات", axis: "freedom", title: "الخصوصية الرقمية (الموبايل والسوشيال)", desc: "ثقة متبادلة تجعل هاتف وحسابات كل طرف مساحة خاصة دون تفتيش أو مراقبة." },
+  { id: 12, cat: "العيلة والحدود", axis: "family", title: "توافق أسلوب تربية الأولاد", desc: "رؤية موحدة في القيم، التعليم، الحزم واللين في تربية الأبناء مستقبلاً." },
+  { id: 13, cat: "العاطفة والرومانسية", axis: "emotion", title: "التفاهم الصامت والاحتواء وقت الضيق", desc: "شريك يفهم ما بك من نظرة، ويحتويك وقت ضغطك النفسي دون لوم أو تحقيق." },
+  { id: 14, cat: "الأمان والاستقرار", axis: "security", title: "الأمان وقت الأزمات والمرض", desc: "شريك يقف في ظهرك كالسند الحقيقي إذا تعثرت مادياً أو صحياً مهما كانت الظروف صعبة." },
+  { id: 15, cat: "الحرية والذات", axis: "freedom", title: "روح المغامرة والتجديد وكسر الروتين", desc: "السفر المفاجئ، تجربة أشياء جديدة، والخروج عن المألوف باستمرار." }
+];
+
+const AXES_NAMES = {
+  emotion: "العاطفة والرومانسية",
+  security: "الأمان والاستقرار",
+  freedom: "الحرية والذات",
+  family: "العيلة والحدود"
+};
+
+let state = {
+  mode: "online", // online | local
+  role: "host",   // host | guest
+  roomCode: "",
+  me: { name: "اللاعب الأول", coins: 1000, bids: [], doubles: [], usedDouble: false, usedPeek: false },
+  partner: { name: "اللاعب الثاني", coins: 1000, bids: [], doubles: [] },
+  round: 0,
+  draftBid: 0,
+  draftDouble: false,
+  myLocked: false,
+  partnerLocked: false,
+  localTurn: 1 // 1 or 2 in local mode
+};
+
+let client = null;
+let topic = "";
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
+}
+
+function setConnStatus(type, text) {
+  const pill = document.getElementById("connPill");
+  pill.className = "status-pill " + type;
+  document.getElementById("connText").textContent = text;
+}
+
+function initMQTT() {
+  if (typeof mqtt === "undefined") {
+    setConnStatus("local", "وضع أوفلاين متاح");
+    return;
+  }
+  const brokers = [
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://broker.hivemq.com:8884/mqtt"
+  ];
+  let idx = 0;
+  function connectBroker() {
+    if (idx >= brokers.length) {
+      setConnStatus("local", "استخدم اللعب المحلي");
+      return;
+    }
+    client = mqtt.connect(brokers[idx], { connectTimeout: 4500, reconnectPeriod: 3000 });
+    client.on("connect", () => {
+      setConnStatus("online", "متصل بالسيرفر ⚡");
+      if (topic) client.subscribe(topic);
+    });
+    client.on("error", () => {
+      client.end(true);
+      idx++;
+      connectBroker();
+    });
+    client.on("message", (t, payload) => {
+      try {
+        const data = JSON.parse(payload.toString());
+        if (data.sender === state.role) return;
+        handleIncoming(data);
+      } catch (e) {}
+    });
+  }
+  connectBroker();
+}
+
+function sendMsg(data) {
+  if (state.mode !== "online" || !client || !client.connected) return;
+  data.sender = state.role;
+  client.publish(topic, JSON.stringify(data));
+}
+
+function genCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let res = "";
+  for (let i = 0; i < 4; i++) res += chars[Math.floor(Math.random() * chars.length)];
+  return res;
+}
+
+function createOnlineRoom() {
+  const name = document.getElementById("playerName").value.trim() || "اللاعب الأول";
+  state.mode = "online";
+  state.role = "host";
+  state.me.name = name;
+  state.roomCode = genCode();
+  topic = "mazad_qiyam_room_" + state.roomCode;
+  if (client && client.connected) client.subscribe(topic);
+
+  document.getElementById("screenHome").classList.add("hidden");
+  document.getElementById("screenLobby").classList.remove("hidden");
+  document.getElementById("displayRoomCode").textContent = state.roomCode;
+}
+
+function joinOnlineRoom() {
+  const name = document.getElementById("playerName").value.trim() || "اللاعب الثاني";
+  const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+  if (code.length < 4) {
+    showToast("اكتب كود الغرفة المكون من 4 حروف");
+    return;
+  }
+  state.mode = "online";
+  state.role = "guest";
+  state.me.name = name;
+  state.roomCode = code;
+  topic = "mazad_qiyam_room_" + state.roomCode;
+  if (client && client.connected) client.subscribe(topic);
+
+  document.getElementById("screenHome").classList.add("hidden");
+  document.getElementById("screenLobby").classList.remove("hidden");
+  document.getElementById("displayRoomCode").textContent = state.roomCode;
+  document.getElementById("lobbyStatus").textContent = "تم إرسال طلب الانضمام، في انتظار بدء المضيف...";
+
+  sendMsg({ type: "hello", name: state.me.name });
+  window._helloInterval = setInterval(() => {
+    if (state.round > 0 || !document.getElementById("screenGame").classList.contains("hidden")) {
+      clearInterval(window._helloInterval);
+      return;
+    }
+    sendMsg({ type: "hello", name: state.me.name });
+  }, 2500);
+}
+
+function shareRoomLink() {
+  const url = location.origin + location.pathname + "?room=" + state.roomCode;
+  const txt = `تعالى نلعب مزاد القيم والحياة سوا! ⚖️🪙
+كود الغرفة: ${state.roomCode}
+الرابط المباشر: ${url}`;
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  showToast("تم نسخ رابط الدعوة والكود!");
+}
+
+function handleIncoming(data) {
+  if (data.type === "hello" && state.role === "host") {
+    state.partner.name = data.name;
+    document.getElementById("lobbyStatus").textContent = `انضم ${data.name} إلى الصالة! جاهزون للبدء.`;
+    document.getElementById("startHostBtn").classList.remove("hidden");
+    sendMsg({ type: "welcome", name: state.me.name });
+  } else if (data.type === "welcome" && state.role === "guest") {
+    state.partner.name = data.name;
+    document.getElementById("lobbyStatus").textContent = `متصل مع ${data.name}! في انتظار بدء المزاد...`;
+  } else if (data.type === "start") {
+    state.partner.name = data.hostName;
+    beginGameUI();
+  } else if (data.type === "bid") {
+    state.partner.bids[data.round] = data.amount;
+    state.partner.doubles[data.round] = data.isDouble;
+    state.partnerLocked = true;
+    checkBothLocked();
+  } else if (data.type === "peek_req") {
+    sendMsg({ type: "peek_res", draft: state.draftBid });
+    showToast(`${state.partner.name} استخدم كارت كشف المزايدة! 🕵️`);
+  } else if (data.type === "peek_res") {
+    showToast(`مزايدة ${state.partner.name} الحالية: ${data.draft} 🪙`);
+  } else if (data.type === "next") {
+    if (state.round === data.round) advanceRound();
+  }
+}
+
+function hostStartGame() {
+  sendMsg({ type: "start", hostName: state.me.name });
+  beginGameUI();
+}
+
+function startLocalMode() {
+  const n1 = document.getElementById("playerName").value.trim() || "الطرف الأول";
+  state.mode = "local";
+  state.me.name = n1;
+  state.partner.name = "الطرف الثاني";
+  setConnStatus("local", "لعب مشترك (نفس الجهاز)");
+  beginGameUI();
+}
+
+function beginGameUI() {
+  document.getElementById("screenHome").classList.add("hidden");
+  document.getElementById("screenLobby").classList.add("hidden");
+  document.getElementById("screenGame").classList.remove("hidden");
+  document.getElementById("roundTotal").textContent = ITEMS.length;
+  renderRound();
+}
+
+function activePlayer() {
+  if (state.mode === "online") return state.me;
+  return state.localTurn === 1 ? state.me : state.partner;
+}
+
+function renderRound() {
+  const item = ITEMS[state.round];
+  state.draftBid = 0;
+  state.draftDouble = false;
+  state.myLocked = false;
+  state.partnerLocked = false;
+  state.localTurn = 1;
+
+  document.getElementById("roundIdx").textContent = state.round + 1;
+  document.getElementById("meLabel").textContent = state.me.name;
+  document.getElementById("partnerLabel").textContent = state.partner.name;
+  document.getElementById("meCoins").textContent = state.me.coins + " 🪙";
+  document.getElementById("partnerCoins").textContent = state.partner.coins + " 🪙";
+
+  document.getElementById("itemCat").textContent = item.cat;
+  document.getElementById("itemTitle").textContent = item.title;
+  document.getElementById("itemDesc").textContent = item.desc;
+
+  document.getElementById("biddingArea").classList.remove("hidden");
+  document.getElementById("revealArea").classList.add("hidden");
+  document.getElementById("waitPartnerMsg").classList.add("hidden");
+  document.getElementById("lockBidBtn").disabled = false;
+
+  updateBidUI();
+}
+
+function updateBidUI() {
+  const p = activePlayer();
+  document.getElementById("currentBidVal").textContent = state.draftBid;
+  const banner = document.getElementById("turnBanner");
+  if (state.mode === "local") {
+    banner.textContent = `دور المزايدة السرية لـ: ${p.name} (الرصيد: ${p.coins} 🪙)`;
+    document.getElementById("pwrPeek").classList.add("hidden");
+    document.getElementById("pwrDouble").disabled = !!p.usedDouble;
+  } else {
+    banner.textContent = `رصيدك المتاح: ${state.me.coins} 🪙`;
+    document.getElementById("pwrDouble").disabled = state.me.usedDouble;
+    document.getElementById("pwrPeek").disabled = state.me.usedPeek;
+  }
+  const dblBtn = document.getElementById("pwrDouble");
+  dblBtn.classList.toggle("active", state.draftDouble);
+  dblBtn.textContent = state.draftDouble ? "🔥 مضاعفة 2x (مفعّلة)" : "🔥 مضاعفة 2x";
+}
+
+function adjustBid(delta) {
+  if (state.myLocked && state.mode === "online") return;
+  const p = activePlayer();
+  const next = state.draftBid + delta;
+  if (next > p.coins) {
+    state.draftBid = p.coins;
+    showToast("وصلت للحد الأقصى من رصيدك!");
+  } else {
+    state.draftBid = Math.max(0, next);
+  }
+  updateBidUI();
+}
+
+function setBidZero() {
+  if (state.myLocked && state.mode === "online") return;
+  state.draftBid = 0;
+  updateBidUI();
+}
+
+function toggleDouble() {
+  const p = activePlayer();
+  if (p.usedDouble) return;
+  state.draftDouble = !state.draftDouble;
+  updateBidUI();
+}
+
+function usePeek() {
+  if (state.mode !== "online" || state.me.usedPeek) return;
+  state.me.usedPeek = true;
+  document.getElementById("pwrPeek").disabled = true;
+  sendMsg({ type: "peek_req" });
+  showToast("جاري كشف مزايدة الطرف الآخر...");
+}
+
+function lockMyBid() {
+  if (state.mode === "local") {
+    if (state.localTurn === 1) {
+      state.me.bids[state.round] = state.draftBid;
+      state.me.doubles[state.round] = state.draftDouble;
+      if (state.draftDouble) state.me.usedDouble = true;
+      state.me.coins -= state.draftBid;
+
+      state.localTurn = 2;
+      state.draftBid = 0;
+      state.draftDouble = false;
+      showToast(`تم حفظ مزايدة ${state.me.name}، مرر الموبايل لـ ${state.partner.name}`);
+      updateBidUI();
+    } else {
+      state.partner.bids[state.round] = state.draftBid;
+      state.partner.doubles[state.round] = state.draftDouble;
+      if (state.draftDouble) state.partner.usedDouble = true;
+      state.partner.coins -= state.draftBid;
+      revealRound();
+    }
+    return;
+  }
+
+  if (state.myLocked) return;
+  state.myLocked = true;
+  state.me.bids[state.round] = state.draftBid;
+  state.me.doubles[state.round] = state.draftDouble;
+  if (state.draftDouble) state.me.usedDouble = true;
+  state.me.coins -= state.draftBid;
+
+  document.getElementById("lockBidBtn").disabled = true;
+  document.getElementById("waitPartnerMsg").classList.remove("hidden");
+  document.getElementById("meCoins").textContent = state.me.coins + " 🪙";
+
+  sendMsg({
+    type: "bid",
+    round: state.round,
+    amount: state.draftBid,
+    isDouble: state.draftDouble
+  });
+  checkBothLocked();
+}
+
+function checkBothLocked() {
+  if (state.myLocked && state.partnerLocked) {
+    state.partner.coins -= (state.partner.bids[state.round] || 0);
+    revealRound();
+  }
+}
+
+function revealRound() {
+  const b1 = state.me.bids[state.round] || 0;
+  const b2 = state.partner.bids[state.round] || 0;
+  const d1 = state.me.doubles[state.round];
+  const d2 = state.partner.doubles[state.round];
+
+  document.getElementById("meCoins").textContent = state.me.coins + " 🪙";
+  document.getElementById("partnerCoins").textContent = state.partner.coins + " 🪙";
+
+  document.getElementById("biddingArea").classList.add("hidden");
+  document.getElementById("revealArea").classList.remove("hidden");
+
+  document.getElementById("revMeName").textContent = state.me.name;
+  document.getElementById("revMeVal").textContent = b1 + " 🪙";
+  document.getElementById("revMeTag").textContent = d1 ? "🔥 وزن مضاعف 2x" : "";
+
+  document.getElementById("revPartnerName").textContent = state.partner.name;
+  document.getElementById("revPartnerVal").textContent = b2 + " 🪙";
+  document.getElementById("revPartnerTag").textContent = d2 ? "🔥 وزن مضاعف 2x" : "";
+
+  const diff = Math.abs(b1 - b2);
+  let insight = "";
+  if (b1 === 0 && b2 === 0) {
+    insight = "اتفاق ضمني على التوفير! كلاكما فضّل الاحتفاظ بالعملات لبنود أهم لاحقاً.";
+  } else if (diff <= 30) {
+    insight = `توافق ممتاز في تقييم هذه القيمة! الفارق بينكما بسيط جداً (${diff} عملة فقط).`;
+  } else if (b1 > b2) {
+    insight = `${state.me.name} يقدّر هذه القيمة أعلى بفارق ${diff} عملة. نقطة ممتازة للنقاش حول سبب أهميتها.`;
+  } else {
+    insight = `${state.partner.name} يقدّر هذه القيمة أعلى بفارق ${diff} عملة. اسأله لماذا استثمر فيها هذا الرقم!`;
+  }
+  document.getElementById("roundInsight").textContent = insight;
+  document.getElementById("nextRoundBtn").textContent =
+    state.round === ITEMS.length - 1 ? "عرض التقرير النهائي 📊" : "البند التالي ⬅️";
+}
+
+function goNextRound() {
+  if (state.mode === "online") sendMsg({ type: "next", round: state.round });
+  advanceRound();
+}
+
+function advanceRound() {
+  if (state.round < ITEMS.length - 1) {
+    state.round++;
+    renderRound();
+  } else {
+    showReport();
+  }
+}
+
+function showReport() {
+  document.getElementById("screenGame").classList.add("hidden");
+  document.getElementById("screenReport").classList.remove("hidden");
+
+  const axesMe = { emotion: 0, security: 0, freedom: 0, family: 0 };
+  const axesPartner = { emotion: 0, security: 0, freedom: 0, family: 0 };
+
+  let bestMatch = { title: "", score: -1 };
+  let biggestGap = { title: "", gap: -1, b1: 0, b2: 0 };
+
+  ITEMS.forEach((it, idx) => {
+    const w1 = (state.me.bids[idx] || 0) * (state.me.doubles[idx] ? 2 : 1);
+    const w2 = (state.partner.bids[idx] || 0) * (state.partner.doubles[idx] ? 2 : 1);
+    axesMe[it.axis] += w1;
+    axesPartner[it.axis] += w2;
+
+    const raw1 = state.me.bids[idx] || 0;
+    const raw2 = state.partner.bids[idx] || 0;
+    const shared = Math.min(raw1, raw2);
+    if (shared > bestMatch.score) bestMatch = { title: it.title, score: shared, raw1, raw2 };
+
+    const gap = Math.abs(raw1 - raw2);
+    if (gap > biggestGap.gap) biggestGap = { title: it.title, gap, b1: raw1, b2: raw2 };
+  });
+
+  const topAxis = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1])[0][0];
+  const p1Type = AXES_NAMES[topAxis(axesMe)];
+  const p2Type = AXES_NAMES[topAxis(axesPartner)];
+
+  document.getElementById("personaSummary").innerHTML =
+    `<strong>بوصلة ${state.me.name}:</strong> تميل أكثر نحو <strong>${p1Type}</strong>.<br>` +
+    `<strong>بوصلة ${state.partner.name}:</strong> تميل أكثر نحو <strong>${p2Type}</strong>.`;
+
+  const barsEl = document.getElementById("axisBars");
+  barsEl.innerHTML = "";
+  Object.keys(AXES_NAMES).forEach((ax) => {
+    const total = Math.max(1, axesMe[ax] + axesPartner[ax]);
+    const p1Pct = Math.round((axesMe[ax] / total) * 100);
+    const p2Pct = 100 - p1Pct;
+    barsEl.innerHTML += `
+      <div class="bar-row">
+        <div class="bar-head">
+          <span>${AXES_NAMES[ax]}</span>
+          <span>${state.me.name}: ${axesMe[ax]} | ${state.partner.name}: ${axesPartner[ax]}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-me" style="width:${p1Pct}%"></div>
+          <div class="bar-partner" style="width:${p2Pct}%"></div>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById("topMatchBox").innerHTML =
+    `🟢 <strong>أقوى نقطة التقاء مشتركة:</strong> "${bestMatch.title}" (${state.me.name}: ${bestMatch.raw1 || 0} 🪙 / ${state.partner.name}: ${bestMatch.raw2 || 0} 🪙).`;
+
+  document.getElementById("topGapBox").innerHTML =
+    `🔴 <strong>أكبر فجوة في الأولويات (موضوع نقاش مهم):</strong> "${biggestGap.title}" (${state.me.name}: ${biggestGap.b1} 🪙 مقابل ${state.partner.name}: ${biggestGap.b2} 🪙).`;
+
+  window._reportText =
+    `📊 نتيجة مزاد القيم والحياة بين ${state.me.name} و ${state.partner.name}:
+` +
+    `• بوصلة ${state.me.name}: ${p1Type}
+` +
+    `• بوصلة ${state.partner.name}: ${p2Type}
+` +
+    `• أقوى نقطة التقاء: ${bestMatch.title}
+` +
+    `• أكبر فجوة للنقاش: ${biggestGap.title} (${biggestGap.b1} مقابل ${biggestGap.b2})`;
+}
+
+function copyReport() {
+  if (navigator.clipboard && window._reportText) {
+    navigator.clipboard.writeText(window._reportText);
+    showToast("تم نسخ ملخص التقرير لمشاركته!");
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initMQTT();
+  const params = new URLSearchParams(location.search);
+  const room = params.get("room");
+  if (room) {
+    document.getElementById("joinCodeInput").value = room.toUpperCase();
+  }
+});
+</script>
+</body>
+</html>
