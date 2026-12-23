@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مزاد القيم والحياة | اكتشف أولويات شريكك</title>
+
+  <!-- Tailwind CSS للتصميم المتجاوب السريع -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- مكتبة MQTT عبر WebSockets للربط اللحظي السريع (تحمّل بشكل غير متزامن لعدم تعطيل الصفحة أبداً) -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js" async></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, sans-serif;
+      background-color: #090d16;
+      background-image: radial-gradient(circle at 50% 0%, #172033 0%, #070a11 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    /* لوحات المزاد الفاخرة بدون فلاتر blur ثقيلة */
+    .auction-panel {
+      background-color: #111827;
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .gold-gradient {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+
+    .gold-card {
+      background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #f59e0b;
+      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.14);
+    }
+
+    /* شريط المزايدة المخصص للموبايل */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      background: #1f2937;
+      border-radius: 999px;
+      outline: none;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 3px solid #fffbeb;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes gavelShake {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-14deg); }
+      75% { transform: rotate(12deg); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.24s ease-out forwards;
+    }
+
+    .animate-gavel {
+      animation: gavelShake 0.45s ease-in-out;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between">
+
+  <div id="app" class="w-full max-w-md min-h-[100dvh] flex flex-col px-3.5 py-2.5 relative">
+
+    <!-- ==================== الشريط العلوي لحالة الاتصال والصوت ==================== -->
+    <header class="flex items-center justify-between gap-2 bg-slate-900/90 border border-white/10 rounded-2xl px-3 py-1.5 mb-2.5">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="net-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+        <span id="net-status" class="text-[11px] font-bold text-slate-200 truncate">جاهز لبدء المزاد 🔨</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="forceReconnect()"
+          class="text-[10.5px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-1 rounded-xl active:scale-95">
+          تنشيط الربط
+        </button>
+        <button type="button" id="btn-sound" onclick="toggleSound()"
+          class="text-xs bg-white/10 text-amber-300 px-2 py-1 rounded-xl">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 1. شاشة البداية والإعداد ==================== -->
+    <section id="screen-home" class="flex-1 flex flex-col justify-between gap-3 py-1 animate-pop">
+      <div class="text-center space-y-1.5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[11px] font-extrabold">
+          <span>🔨</span>
+          <span>1000 عملة ذهبية • 15 قيمة مصيرية</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-amber-400 tracking-tight">
+          مزاد القيم والحياة
+        </h1>
+        <p class="text-slate-300 text-xs leading-relaxed px-2">
+          كل واحد فيكم معاه <strong class="text-amber-300">1000 عملة ذهبية</strong> بس. زايدوا في السر على الحاجات اللي فعلاً تهمكم في الجواز، وفي الآخر المزاد هيكشف أولوياتكم الحقيقية بالأرقام!
+        </p>
+      </div>
+
+      <div class="auction-panel rounded-3xl p-4 space-y-3.5">
+        <!-- إدخال اسم اللاعب -->
+        <div class="space-y-1">
+          <label for="inp-name" class="text-xs font-extrabold text-amber-300 block">اسمك في المزاد:</label>
+          <input id="inp-name" type="text" maxlength="16" placeholder="اكتب اسمك (مثلاً: شادي أو نور)"
+            class="w-full bg-slate-950 border border-amber-500/35 focus:border-amber-400 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-slate-500 outline-none" />
+        </div>
+
+        <!-- تبويبات اختيار وضع اللعب -->
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-950 border border-white/10">
+          <button type="button" id="tab-host" onclick="setHomeTab('host')"
+            class="py-2 rounded-xl text-xs font-black bg-amber-500 text-slate-950">
+            فتح مزاد
+          </button>
+          <button type="button" id="tab-guest" onclick="setHomeTab('guest')"
+            class="py-2 rounded-xl text-xs font-bold text-slate-400">
+            دخول بكود
+          </button>
+          <button type="button" id="tab-local" onclick="setHomeTab('local')"
+            class="py-2 rounded-xl text-xs font-bold text-slate-400">
+            نفس الموبايل
+          </button>
+        </div>
+
+        <!-- وضع 1: فتح مزاد أونلاين -->
+        <div id="box-host" class="space-y-3">
+          <div class="space-y-1.5">
+            <span class="text-xs font-bold text-slate-200 block">عدد معروضات المزاد:</span>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <label class="cursor-pointer">
+                <input type="radio" name="auction-count" value="8" class="peer hidden">
+                <div class="p-2 rounded-2xl bg-slate-950 border border-white/10 peer-checked:border-amber-400 peer-checked:bg-amber-500/15">
+                  <div class="text-xs font-black text-amber-300">جولة سريعة</div>
+                  <div class="text-[11px] text-white font-bold">8 قيم</div>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="auction-count" value="12" checked class="peer hidden">
+                <div class="p-2 rounded-2xl bg-slate-950 border border-white/10 peer-checked:border-amber-400 peer-checked:bg-amber-500/15">
+                  <div class="text-xs font-black text-amber-300">متوازنة</div>
+                  <div class="text-[11px] text-white font-bold">12 قيمة</div>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="auction-count" value="15" class="peer hidden">
+                <div class="p-2 rounded-2xl bg-slate-950 border border-white/10 peer-checked:border-amber-400 peer-checked:bg-amber-500/15">
+                  <div class="text-xs font-black text-amber-300">المزاد الكامل</div>
+                  <div class="text-[11px] text-white font-bold">15 قيمة</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <button type="button" onclick="createAuctionRoom()"
+            class="w-full py-3.5 rounded-2xl gold-gradient text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition">
+            🔨 افتح قاعة المزاد واستخرج الكود
+          </button>
+        </div>
+
+        <!-- وضع 2: دخول بكود -->
+        <div id="box-guest" class="hidden space-y-3">
+          <div class="space-y-1.5 text-center">
+            <label for="inp-code" class="text-xs font-bold text-slate-200 block">اكتب كود القاعة (4 حروف/أرقام):</label>
+            <input id="inp-code" type="text" maxlength="4" placeholder="A7K9" dir="ltr"
+              class="w-full bg-slate-950 border-2 border-amber-500/40 focus:border-amber-400 rounded-2xl py-2.5 px-4 text-center text-2xl font-black tracking-[0.35em] uppercase text-amber-300 placeholder-slate-700 outline-none" />
+          </div>
+          <button type="button" onclick="joinAuctionRoom()"
+            class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition">
+            ⚡ ادخل المزاد فوراً
+          </button>
+        </div>
+
+        <!-- وضع 3: لعب على نفس الموبايل -->
+        <div id="box-local" class="hidden space-y-3">
+          <div class="space-y-1">
+            <label for="inp-p2-local" class="text-xs font-bold text-amber-300 block">اسم المتزايد الثاني:</label>
+            <input id="inp-p2-local" type="text" maxlength="16" placeholder="اسم الطرف الثاني"
+              class="w-full bg-slate-950 border border-white/15 focus:border-amber-400 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-slate-500 outline-none" />
+          </div>
+          <select id="sel-local-count" class="w-full bg-slate-950 border border-white/15 rounded-2xl px-3 py-2.5 text-xs font-bold text-amber-300 outline-none">
+            <option value="8">جولة سريعة (8 قيم)</option>
+            <option value="12" selected>جولة متوازنة (12 قيمة)</option>
+            <option value="15">المزاد الكامل (15 قيمة)</option>
+          </select>
+          <button type="button" onclick="startLocalAuction()"
+            class="w-full py-3.5 rounded-2xl gold-gradient text-slate-950 font-black text-sm active:scale-[0.98] transition">
+            📱 ابدأ المزاد على نفس الموبايل
+          </button>
+        </div>
+      </div>
+
+      <!-- شرح سريع للقوانين -->
+      <div class="bg-slate-900/70 border border-white/10 rounded-2xl p-3 text-[11px] text-slate-300 space-y-1">
+        <div class="font-black text-amber-300">📜 قانون المزاد الذهبي:</div>
+        <p>• المبلغ اللي بتزايد بيه <strong>بيتخصم من محفظتك</strong> كاستثمار في القيمة دي، وصاحب المزايدة الأعلى بيكسب <strong>وسام القيمة 🏆</strong> في محفظته.</p>
+        <p>• لو صرفت فلوسك بدري، مش هتلاقي رصيد تشتري بيه الحاجات اللي هتيجي في آخر المزاد!</p>
+      </div>
+    </section>
+
+    <!-- ==================== 2. صالة انتظار قاعة المزاد ==================== -->
+    <section id="screen-lobby" class="hidden flex-1 flex flex-col justify-between gap-3 py-1 animate-pop">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="goHome()" class="text-xs text-slate-300 bg-slate-800 px-3 py-1.5 rounded-xl">
+          → رجوع
+        </button>
+        <span id="lobby-badge" class="text-xs font-black text-amber-300 bg-amber-500/15 border border-amber-500/30 px-3 py-1 rounded-full">
+          12 معروض • 1000 عملة
+        </span>
+      </div>
+
+      <div class="auction-panel rounded-3xl p-4 space-y-4 text-center">
+        <div class="space-y-1.5">
+          <span class="text-xs font-bold text-slate-300 block">ابعت الكود أو رابط الدعوة لشريكك عشان يدخل القاعة:</span>
+          <div class="bg-slate-950 border-2 border-dashed border-amber-500/50 rounded-2xl py-3 px-4">
+            <span class="text-[11px] text-slate-400 block">كود قاعة المزاد</span>
+            <span id="lobby-code" dir="ltr" class="text-3xl font-black tracking-[0.3em] text-amber-400 select-all">----</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="copyCode()"
+            class="py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs">
+            📋 نسخ الكود
+          </button>
+          <button type="button" onclick="copyShareLink()"
+            class="py-2.5 px-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs">
+            🔗 مشاركة واتساب
+          </button>
+        </div>
+
+        <!-- المتزايدون في القاعة -->
+        <div class="space-y-2 text-right pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-2xl border border-amber-500/35">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-xs">1</span>
+              <span id="lobby-p1" class="text-xs font-black text-white">المتزايد الأول</span>
+            </div>
+            <span class="text-[11px] font-bold text-emerald-400 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">1000 🪙 جاهز</span>
+          </div>
+
+          <div id="lobby-p2-box" class="flex items-center justify-between bg-slate-950 p-2.5 rounded-2xl border border-white/10">
+            <div class="flex items-center gap-2">
+              <span id="lobby-p2-num" class="w-7 h-7 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center font-black text-xs">2</span>
+              <span id="lobby-p2" class="text-xs font-bold text-slate-400">في انتظار دخول المتزايد الثاني...</span>
+            </div>
+            <span id="lobby-p2-tag" class="text-[11px] font-bold text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full">منتظر</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btn-start-auction" onclick="hostLaunchAuction()" disabled
+        class="w-full py-3.5 rounded-2xl gold-gradient disabled:opacity-40 disabled:pointer-events-none text-slate-950 font-black text-sm shadow-lg transition">
+        <span id="btn-start-txt">في انتظار دخول الطرف الثاني...</span>
+      </button>
+    </section>
+
+    <!-- ==================== 3. منصة المزاد الرئيسية ==================== -->
+    <section id="screen-game" class="hidden flex-1 flex flex-col justify-between gap-2">
+
+      <!-- شريط الأرصدة والمحافظ -->
+      <div class="grid grid-cols-2 gap-2">
+        <div id="wallet-card-1" class="auction-panel rounded-2xl p-2.5 border-amber-400/50">
+          <div class="flex items-center justify-between text-[11px] text-slate-300 font-bold">
+            <span id="w-name-1" class="truncate">الطرف 1</span>
+            <span>🏆 <strong id="w-wins-1" class="text-amber-300">0</strong></span>
+          </div>
+          <div class="flex items-baseline justify-between mt-1">
+            <span class="text-[10px] text-slate-400">الرصيد:</span>
+            <span class="text-base font-black text-amber-400"><span id="w-coins-1">1000</span> 🪙</span>
+          </div>
+        </div>
+
+        <div id="wallet-card-2" class="auction-panel rounded-2xl p-2.5 border-emerald-400/40">
+          <div class="flex items-center justify-between text-[11px] text-slate-300 font-bold">
+            <span id="w-name-2" class="truncate">الطرف 2</span>
+            <span>🏆 <strong id="w-wins-2" class="text-emerald-300">0</strong></span>
+          </div>
+          <div class="flex items-baseline justify-between mt-1">
+            <span class="text-[10px] text-slate-400">الرصيد:</span>
+            <span class="text-base font-black text-emerald-400"><span id="w-coins-2">1000</span> 🪙</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- شريط التقدم ورقم المعروض -->
+      <div class="flex items-center justify-between gap-2 px-1 text-[11px]">
+        <span id="ui-dim-badge" class="font-black text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
+          محور العاطفة
+        </span>
+        <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="ui-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 10%"></div>
+        </div>
+        <span id="ui-step" class="font-black text-slate-300">1 / 12</span>
+      </div>
+
+      <!-- بطاقة المعروض في المزاد -->
+      <main class="flex-1 flex flex-col justify-center">
+        <div id="item-card" class="gold-card rounded-3xl p-4 flex flex-col justify-between gap-3 animate-pop">
+          
+          <!-- رأس البطاقة -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="item-icon" class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-2xl shrink-0">
+                💎
+              </span>
+              <div>
+                <span class="text-[10px] font-bold text-amber-400 block">معروض المزاد الحالي</span>
+                <h2 id="item-title" class="text-base sm:text-lg font-black text-white leading-tight">
+                  عنوان القيمة
+                </h2>
+              </div>
+            </div>
+            <span id="item-double-tag" class="hidden px-2 py-1 rounded-xl bg-rose-500 text-white text-[10px] font-black shrink-0">
+              🔥 وزن مضاعف 2x
+            </span>
+          </div>
+
+          <!-- السيناريو والمقايضة الواقعية -->
+          <div class="bg-slate-950/90 border border-white/10 rounded-2xl p-3 space-y-1.5">
+            <p id="item-desc" class="text-xs sm:text-sm font-bold text-slate-100 leading-relaxed">
+              وصف الموقف والمقايضة...
+            </p>
+            <p id="item-tradeoff" class="text-[11px] text-amber-300/90 font-semibold">
+              ⚖️ الثمن المطلوب: ...
+            </p>
+          </div>
+
+          <!-- ===== المرحلة 1: لوحة المزايدة السرية ===== -->
+          <div id="phase-bid" class="space-y-3 pt-1">
+            <div class="flex items-center justify-between">
+              <span id="bidder-label" class="text-xs font-extrabold text-amber-300">
+                مزايدتك السرية (رصيدك: 1000 🪙):
+              </span>
+              <span id="peek-alert" class="hidden text-[10.5px] font-black bg-sky-500/20 text-sky-300 border border-sky-400/40 px-2 py-0.5 rounded-lg">
+                🕵️ تم تفعيل كشف المزايدة!
+              </span>
+            </div>
+
+            <!-- عرض المبلغ المختار وشريط التمرير -->
+            <div class="bg-slate-950 border border-amber-500/35 rounded-2xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400 font-bold">مبلغ المزايدة:</span>
+                <div class="text-2xl font-black text-amber-400">
+                  <span id="bid-display">0</span> <span class="text-sm">عملة 🪙</span>
+                </div>
+              </div>
+
+              <input id="bid-slider" type="range" min="0" max="1000" step="10" value="0" oninput="onSliderChange(this.value)" />
+
+              <!-- أزرار المزايدة السريعة -->
+              <div class="grid grid-cols-5 gap-1.5 pt-0.5">
+                <button type="button" onclick="setBidValue(0)"
+                  class="py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-[11px] border border-white/10">
+                  صفر
+                </button>
+                <button type="button" onclick="addBidValue(50)"
+                  class="py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-black text-[11px] border border-amber-500/25">
+                  +50
+                </button>
+                <button type="button" onclick="addBidValue(100)"
+                  class="py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-black text-[11px] border border-amber-500/25">
+                  +100
+                </button>
+                <button type="button" onclick="addBidValue(200)"
+                  class="py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-black text-[11px] border border-amber-500/25">
+                  +200
+                </button>
+                <button type="button" onclick="setBidAllIn()"
+                  class="py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-black text-[11px] border border-rose-500/40">
+                  الكل!
+                </button>
+              </div>
+            </div>
+
+            <!-- كروت القوى الخاصة للمزاد (2 لكل لاعب) -->
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="pwr-peek" onclick="useAuctionPower('peek')"
+                class="py-2 px-2.5 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-black flex items-center justify-center gap-1.5 disabled:opacity-30">
+                <span>🕵️</span>
+                <span>كشف مزايدة شريكك</span>
+              </button>
+              <button type="button" id="pwr-double" onclick="useAuctionPower('double')"
+                class="py-2 px-2.5 rounded-xl bg-rose-500/15 border border-rose-400/35 text-rose-300 text-[11px] font-black flex items-center justify-center gap-1.5 disabled:opacity-30">
+                <span>🔥</span>
+                <span>مضاعفة وزن القيمة 2x</span>
+              </button>
+            </div>
+
+            <button type="button" onclick="lockMyBid()"
+              class="w-full py-3 rounded-2xl gold-gradient text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition">
+              🔨 تثبيت المزايدة السرية
+            </button>
+          </div>
+
+          <!-- ===== المرحلة 2: انتظار الطرف الآخر ===== -->
+          <div id="phase-wait" class="hidden bg-slate-950 border border-amber-500/40 rounded-2xl p-4 text-center space-y-2">
+            <div class="text-2xl animate-gavel">🔨</div>
+            <div class="text-sm font-black text-amber-300">تم تسجيل مزايدتك في المظروف المغلق!</div>
+            <p id="wait-partner-txt" class="text-xs text-slate-300">في انتظار الطرف الثاني يحدد عرضه...</p>
+            <div class="inline-block bg-amber-500/15 border border-amber-500/30 px-3 py-1 rounded-xl text-xs font-bold text-amber-200">
+              عرضك المسجل: <strong id="my-sealed-bid">0</strong> 🪙
+            </div>
+          </div>
+
+          <!-- ===== المرحلة 3: لحظة دق المطرقة وكشف العروض ===== -->
+          <div id="phase-reveal" class="hidden space-y-3 pt-1 animate-pop">
+            <div id="reveal-winner-banner" class="text-center py-2 px-3 rounded-2xl text-xs font-black border">
+              🏆 الفائز بالمعروض
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-center">
+              <div id="rev-card-1" class="bg-slate-950 rounded-2xl p-2.5 border-2 border-slate-700">
+                <span id="rev-p1-name" class="text-[11px] font-bold text-slate-300 block">الطرف 1</span>
+                <span class="text-xl font-black text-amber-400 block my-0.5"><span id="rev-p1-bid">0</span> 🪙</span>
+                <span id="rev-p1-tag" class="text-[10px] font-bold text-slate-400 block">--</span>
+              </div>
+
+              <div id="rev-card-2" class="bg-slate-950 rounded-2xl p-2.5 border-2 border-slate-700">
+                <span id="rev-p2-name" class="text-[11px] font-bold text-slate-300 block">الطرف 2</span>
+                <span class="text-xl font-black text-emerald-400 block my-0.5"><span id="rev-p2-bid">0</span> 🪙</span>
+                <span id="rev-p2-tag" class="text-[10px] font-bold text-slate-400 block">--</span>
+              </div>
+            </div>
+
+            <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-center text-[11.5px] font-bold text-amber-200">
+              🎙️ ناقشوا في المكالمة أو الشات: ليه كل واحد قدّر القيمة دي بالرقم ده؟
+            </div>
+
+            <button type="button" id="btn-next-item" onclick="requestNextItem()"
+              class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition">
+              المعروض التالي في المزاد ←
+            </button>
+          </div>
+
+        </div>
+      </main>
+
+      <!-- تذييل سريع -->
+      <footer class="flex items-center justify-between px-1 text-[11px] text-slate-400">
+        <span>كل عملة بتصرفها بتكشف أولويتك</span>
+        <button type="button" onclick="endAuctionNow()" class="text-amber-300 underline font-bold">
+          إنهاء وعرض التحليل
+        </button>
+      </footer>
+    </section>
+
+    <!-- ==================== 4. تقرير تحليل الشخصيات والتوافق ==================== -->
+    <section id="screen-report" class="hidden flex-1 flex flex-col justify-between gap-3 py-1 animate-pop">
+      <div class="text-center space-y-1">
+        <span class="inline-block px-3 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-black">
+          التحليل النفسي والمالي للمزاد
+        </span>
+        <h2 class="text-xl font-black text-white">خريطة أولوياتكم الحقيقية</h2>
+        <p id="rep-subtitle" class="text-xs text-slate-300">مقارنة استثمار الـ 1000 عملة ذهبية</p>
+      </div>
+
+      <div class="auction-panel rounded-3xl p-4 space-y-3.5 max-h-[68dvh] overflow-y-auto">
+        
+        <!-- نسبة التطابق في الأولويات -->
+        <div class="bg-slate-950 border border-amber-500/35 rounded-2xl p-3 text-center">
+          <span class="text-xs text-slate-300 block">تطابق خريطة الأولويات بينكم</span>
+          <span id="rep-match-pct" class="text-4xl font-black text-amber-400 block my-0.5">0%</span>
+          <span id="rep-match-desc" class="text-xs font-bold text-emerald-300">تحليل التوافق</span>
+        </div>
+
+        <!-- مقارنة الأبعاد الأربعة -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-black text-amber-300">📊 توزيع استثماراتكم عبر المحاور الـ 4:</h3>
+          <div id="rep-dimensions" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- أبرز الاكتشافات (أكبر اتفاق + أكبر فجوة + أسلوب الصرف) -->
+        <div class="space-y-2 pt-2 border-t border-white/10 text-xs">
+          <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-2.5">
+            <span class="font-black text-emerald-300 block">💚 أكتر قيمة اتفقتوا واستثمرتوا فيها سوا:</span>
+            <span id="rep-top-shared" class="text-slate-100 font-bold block mt-0.5">--</span>
+          </div>
+
+          <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-2.5">
+            <span class="font-black text-rose-300 block">⚡ أكبر فجوة في الأولويات بينكم:</span>
+            <span id="rep-biggest-gap" class="text-slate-100 font-bold block mt-0.5">--</span>
+          </div>
+
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-2.5">
+            <span class="font-black text-amber-300 block">🧠 أسلوب إدارة الموارد والقرار:</span>
+            <span id="rep-style" class="text-slate-100 font-bold block mt-0.5">--</span>
+          </div>
+        </div>
+
+        <!-- سجل المزايدات التفصيلي -->
+        <div class="space-y-1.5 pt-2 border-t border-white/10">
+          <h3 class="text-xs font-black text-slate-300">📜 كشف حساب المزاد بالكامل:</h3>
+          <div id="rep-ledger" class="space-y-1.5 text-[11px]"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="copyReportText()"
+          class="py-3 px-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-black text-xs">
+          📋 نسخ ملخص المزاد
+        </button>
+        <button type="button" onclick="goHome()"
+          class="py-3 px-3 rounded-2xl gold-gradient text-slate-950 font-black text-xs">
+          🔨 مزاد جديد
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- إشعار Toast سريع -->
+  <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 z-50 bg-slate-950 border border-amber-400 text-amber-200 px-4 py-2 rounded-2xl text-xs font-extrabold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90vw] text-center">
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // ==================== 1. الصوت الخفيف بدون ملفات خارجية ====================
+    const Sound = {
+      muted: false,
+      ctx: null,
+      play(freq, dur = 0.09, type = "triangle") {
+        if (this.muted) return;
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (!this.ctx) return;
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+      }
+    };
+
+    function toggleSound() {
+      Sound.muted = !Sound.muted;
+      document.getElementById("btn-sound").textContent = Sound.muted ? "🔇" : "🔊";
+      showToast(Sound.muted ? "تم كتم الصوت" : "تم تشغيل الصوت");
+    }
+
+    // ==================== 2. بنك معروضات المزاد الـ 15 عبر 4 محاور ====================
+    const DIMENSIONS = {
+      romance:  { label: "العاطفة والرومانسية", color: "bg-rose-500" },
+      security: { label: "الأمان والاستقرار",   color: "bg-amber-400" },
+      freedom:  { label: "الحرية والمساحة",     color: "bg-sky-400" },
+      family:   { label: "العيلة والمسؤولية",   color: "bg-emerald-400" }
+    };
+
+    const AUCTION_ITEMS = [
+      {
+        id: 1, dim: "security", icon: "💰",
+        title: "الاستقرار المادي وتأمين المستقبل",
+        desc: "إن أولويتنا الأولى في أول 5 سنين تكون التحويش وبناء أمان مالي قوي للبيت، حتى لو ده هييجي على حساب الخروجات والسفر والرفاهيات.",
+        tradeoff: "تضغط على نفسك دلوقتي عشان ترتاح قدام."
+      },
+      {
+        id: 2, dim: "romance", icon: "❤️",
+        title: "الشغف والرومانسية المستمرة",
+        desc: "إننا نحافظ على نار الحب والمفاجآت والوقت الخاص بينا مهما زادت ضغوط الشغل والمسؤوليات، وميتحولش بيتنا لشركة إدارة بس.",
+        tradeoff: "تخصيص وقت ومجهود مستمر للعلاقة مهما كنت مضغوط."
+      },
+      {
+        id: 3, dim: "freedom", icon: "🕊️",
+        title: "الحرية الشخصية والمساحة الخاصة",
+        desc: "إن كل طرف يحتفظ بهواياته، خروجاته مع صحابه، ومساحته الخاصة اللي يتنفس فيها من غير رقابة أو إحساس بالذنب.",
+        tradeoff: "تقبل إن شريكك ليه عالم خاص بيه بره العلاقة."
+      },
+      {
+        id: 4, dim: "family", icon: "🏡",
+        title: "القرب من العيلة وصلة الرحم",
+        desc: "إن أهلنا يكونوا جزء أساسي وقريب من حياتنا اليومية وزياراتنا الأسبوعية، ونسندهم في كل كبيرة وصغيرة.",
+        tradeoff: "تقليل الخصوصية الكاملة مقابل دفء العيلة الكبيرة."
+      },
+      {
+        id: 5, dim: "security", icon: "🚀",
+        title: "الطموح والنجاح المهني الكبير",
+        desc: "إن كل طرف يدعم طموح التاني وشغله لأقصى درجة، حتى لو ده معناه ساعات شغل طويلة أو سفر أو انشغال فترات طويلة.",
+        tradeoff: "التضحية بجزء من الوقت المشترك مقابل تحقيق الذات."
+      },
+      {
+        id: 6, dim: "freedom", icon: "✈️",
+        title: "السفر والمغامرة وتجربة الجديد",
+        desc: "إننا نصرف جزء معتبر من دخلنا على السفر، استكشاف أماكن جديدة، وتجارب تعيش في الذاكرة بدل تجميد كل الفلوس.",
+        tradeoff: "الاستمتاع بالحاضر على حساب سرعة الادخار."
+      },
+      {
+        id: 7, dim: "romance", icon: "🕊️",
+        title: "الهدوء وراحة البال وتجنب الدراما",
+        desc: "بيت هادي مفيهوش صوت عالي ولا نكد على تفاصيل صغيرة، وبنختار السلام النفسي والمرونة على إننا نثبت مين اللي صح.",
+        tradeoff: "التنازل عن الجدال والانتصار للنفس عشان البيت يهدى."
+      },
+      {
+        id: 8, dim: "family", icon: "👶",
+        title: "الإنجاب وتربية الأبناء كأولوية",
+        desc: "إن تربية ولادنا وتعليمهم وبناء شخصيتهم تكون المشروع رقم 1 في حياتنا اللي بنسخر له وقتنا وميزانيتنا.",
+        tradeoff: "تأجيل طموحات ورفاهيات شخصية عشان الأولاد."
+      },
+      {
+        id: 9, dim: "security", icon: "🛡️",
+        title: "الصراحة المطلقة والشفافية المالية",
+        desc: "مفيش أسرار في الفلوس ولا القرارات المصيرية؛ كل دخلنا والتزاماتنا وخططنا على المكشوف تماماً بينا.",
+        tradeoff: "التخلي عن الاستقلالية المالية الفردية."
+      },
+      {
+        id: 10, dim: "romance", icon: "🤝",
+        title: "الاحتواء العاطفي وقت الضعف والضغط",
+        desc: "لما الدنيا تقفل في وش واحد فينا، يكون التاني هو الملجأ الآمن اللي يسمع ويطبطب من غير لوم ولا عتاب.",
+        tradeoff: "الصبر وتحمل تقلبات مزاج شريكك وقت أزماته."
+      },
+      {
+        id: 11, dim: "freedom", icon: "🔐",
+        title: "الخصوصية الرقمية والثقة العمياء",
+        desc: "محدش فينا يفتش في موبايل التاني أو يطلب باسووردات؛ الثقة مبنية على الأفعال والاحترام مش المراقبة.",
+        tradeoff: "التغلب على فضولك وغيرتك بالثقة الكاملة."
+      },
+      {
+        id: 12, dim: "family", icon: "⚖️",
+        title: "العدل وتقسيم مسؤوليات البيت",
+        desc: "مفيش حاجة اسمها شغل راجل وشغل ست؛ بنشيل البيت والولاد والمصاريف سوا حسب طاقة وظروف كل واحد فينا.",
+        tradeoff: "كسر الأدوار التقليدية والمشاركة الفعلية في كل حاجة."
+      },
+      {
+        id: 13, dim: "romance", icon: "✨",
+        title: "التجديد وكسر روتين الجواز",
+        desc: "إننا نكسر الملل باستمرار؛ سواء بتغيير مكان السكن، هوايات مشتركة جديدة، أو مواعيد غرامية أسبوعية ثابتة.",
+        tradeoff: "بذل مجهود إبداعي مستمر عشان العلاقة متبردش."
+      },
+      {
+        id: 14, dim: "security", icon: "🏛️",
+        title: "الاستقلال التام لقرارات البيت",
+        desc: "أسرار بيتنا ومشاكلنا متخرجش بره باب الشقة لأي مخلوق مهما كان قريب، وقراراتنا تطلع من دماغنا إحنا الاتنين بس.",
+        tradeoff: "تحمل مسؤولية قراراتنا بالكامل بدون تدخل الأهل."
+      },
+      {
+        id: 15, dim: "family", icon: "👑",
+        title: "التقدير والاحترام المتبادل قدام الناس",
+        desc: "إن كل واحد فينا يكبّر التاني ويدعمه قدام أهله وصحابه وفي الخلافات، وميحصلش أبداً تقليل أو إحراج في العلن.",
+        tradeoff: "ضبط النفس وقت العصبية مهما كان الموقف مستفز."
+      }
+    ];
+
+    // ==================== 3. حالة اللعبة ومحرك الربط السريع (MQTT WSS) ====================
+    const MQTT_BROKERS = [
+      "wss://broker.emqx.io:8084/mqtt",
+      "wss://broker.hivemq.com:8884/mqtt"
+    ];
+
+    const state = {
+      isLocal: false,
+      role: "p1", // 'p1' | 'p2'
+      myName: "",
+      partnerName: "",
+      roomCode: "",
+      clientId: "auc_" + Math.random().toString(36).substring(2, 10),
+      mqtt: null,
+      brokerIdx: 0,
+      pingLoop: null,
+
+      items: [],
+      step: 0,
+      coins: { p1: 1000, p2: 1000 },
+      wins:  { p1: 0, p2: 0 },
+      powers: {
+        p1: { peek: true, double: true },
+        p2: { peek: true, double: true }
+      },
+      currentRound: {
+        p1Bid: null,
+        p2Bid: null,
+        draftBid: 0,
+        doubleActive: false,
+        peekUsedBy: null
+      },
+      ledger: [] // { item, p1Bid, p2Bid, winner, doubleActive }
+    };
+
+    function updateNetBadge(color, msg) {
+      const dot = document.getElementById("net-dot");
+      const txt = document.getElementById("net-status");
+      const map = {
+        green: "w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0",
+        amber: "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0",
+        red:   "w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"
+      };
+      dot.className = map[color] || map.amber;
+      txt.textContent = msg;
+    }
+
+    function roomTopic() {
+      return `mazad_elqiyam/v1/r_${state.roomCode}`;
+    }
+
+    function connectBroker(onReady) {
+      if (typeof mqtt === "undefined") {
+        updateNetBadge("amber", "الربط الأونلاين قيد التحميل — جرب 'نفس الموبايل'");
+        showToast("تأكد من الإنترنت أو العب على نفس الموبايل");
+        return;
+      }
+
+      if (state.mqtt) {
+        try { state.mqtt.end(true); } catch (e) {}
+        state.mqtt = null;
+      }
+
+      const brokerUrl = MQTT_BROKERS[state.brokerIdx % MQTT_BROKERS.length];
+      updateNetBadge("amber", "جاري الاتصال بقاعة المزاد...");
+
+      let switched = false;
+      const failTimer = setTimeout(() => {
+        if (!state.mqtt || !state.mqtt.connected) {
+          switched = true;
+          state.brokerIdx += 1;
+          connectBroker(onReady);
+        }
+      }, 4500);
+
+      const client = mqtt.connect(brokerUrl, {
+        clientId: state.clientId,
+        clean: true,
+        connectTimeout: 4000,
+        reconnectPeriod: 2000,
+        keepalive: 15
+      });
+
+      state.mqtt = client;
+
+      client.on("connect", () => {
+        clearTimeout(failTimer);
+        updateNetBadge("green", "متصل بقاعة المزاد ⚡");
+        client.subscribe(roomTopic(), { qos: 0 }, () => {
+          startPing();
+          if (typeof onReady === "function") {
+            onReady();
+            onReady = null;
+          }
+        });
+      });
+
+      client.on("message", (_t, buf) => {
+        try {
+          const data = JSON.parse(buf.toString());
+          if (!data || data.sender === state.clientId) return;
+          handlePacket(data);
+        } catch (e) {}
+      });
+
+      client.on("error", () => {
+        if (!switched) {
+          clearTimeout(failTimer);
+          switched = true;
+          state.brokerIdx += 1;
+          connectBroker(onReady);
+        }
+      });
+    }
+
+    function sendPacket(payload) {
+      if (state.isLocal) return;
+      if (state.mqtt && state.mqtt.connected) {
+        state.mqtt.publish(roomTopic(), JSON.stringify({
+          ...payload,
+          sender: state.clientId
+        }), { qos: 0 });
+      }
+    }
+
+    function startPing() {
+      if (state.pingLoop) clearInterval(state.pingLoop);
+      state.pingLoop = setInterval(() => {
+        if (state.roomCode && !state.isLocal) {
+          sendPacket({ type: "PING", role: state.role, name: state.myName });
+        }
+      }, 3000);
+    }
+
+    function forceReconnect() {
+      if (state.isLocal || !state.roomCode) {
+        showToast("افتح مزاد أو ادخل بكود الأول");
+        return;
+      }
+      state.brokerIdx += 1;
+      connectBroker(() => {
+        showToast("تم تنشيط الاتصال بالقاعة ⚡");
+        if (state.role === "p2") {
+          sendPacket({ type: "HELLO_GUEST", name: state.myName });
+        } else {
+          syncHostState();
+        }
+      });
+    }
+
+    // ==================== 4. إعداد الغرف والمزامنة ====================
+    document.addEventListener("DOMContentLoaded", () => {
+      const code = new URLSearchParams(window.location.search).get("room");
+      if (code) {
+        setHomeTab("guest");
+        document.getElementById("inp-code").value = code.toUpperCase().trim();
+      }
+    });
+
+    function setHomeTab(tab) {
+      ["host", "guest", "local"].forEach(k => {
+        const btn = document.getElementById(`tab-${k}`);
+        const box = document.getElementById(`box-${k}`);
+        if (k === tab) {
+          btn.className = "py-2 rounded-xl text-xs font-black bg-amber-500 text-slate-950";
+          box.classList.remove("hidden");
+        } else {
+          btn.className = "py-2 rounded-xl text-xs font-bold text-slate-400";
+          box.classList.add("hidden");
+        }
+      });
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let s = "";
+      for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+      return s;
+    }
+
+    function resetGameData(count) {
+      state.items = AUCTION_ITEMS.slice(0, count);
+      state.step = 0;
+      state.coins = { p1: 1000, p2: 1000 };
+      state.wins = { p1: 0, p2: 0 };
+      state.powers = {
+        p1: { peek: true, double: true },
+        p2: { peek: true, double: true }
+      };
+      state.currentRound = { p1Bid: null, p2Bid: null, draftBid: 0, doubleActive: false, peekUsedBy: null };
+      state.ledger = [];
+    }
+
+    function createAuctionRoom() {
+      const name = document.getElementById("inp-name").value.trim();
+      if (!name) {
+        showToast("اكتب اسمك الأول!");
+        document.getElementById("inp-name").focus();
+        return;
+      }
+      const count = parseInt(document.querySelector('input[name="auction-count"]:checked')?.value || "12", 10);
+      state.isLocal = false;
+      state.role = "p1";
+      state.myName = name;
+      state.partnerName = "";
+      state.roomCode = genCode();
+      resetGameData(count);
+
+      connectBroker(() => {
+        document.getElementById("screen-home").classList.add("hidden");
+        document.getElementById("screen-lobby").classList.remove("hidden");
+        document.getElementById("lobby-code").textContent = state.roomCode;
+        document.getElementById("lobby-badge").textContent = `${count} معروض • 1000 عملة`;
+        document.getElementById("lobby-p1").textContent = `${name} (إنت)`;
+        Sound.play(520, 0.1);
+      });
+    }
+
+    function joinAuctionRoom() {
+      const name = document.getElementById("inp-name").value.trim();
+      if (!name) {
+        showToast("اكتب اسمك الأول!");
+        document.getElementById("inp-name").focus();
+        return;
+      }
+      const code = document.getElementById("inp-code").value.trim().toUpperCase();
+      if (code.length < 4) {
+        showToast("اكتب كود القاعة المكون من 4 حروف!");
+        return;
+      }
+
+      state.isLocal = false;
+      state.role = "p2";
+      state.myName = name;
+      state.roomCode = code;
+
+      connectBroker(() => {
+        sendPacket({ type: "HELLO_GUEST", name });
+        const retry = setInterval(() => {
+          if (state.partnerName || state.isLocal) clearInterval(retry);
+          else sendPacket({ type: "HELLO_GUEST", name });
+        }, 1200);
+        setTimeout(() => clearInterval(retry), 15000);
+      });
+    }
+
+    function handlePacket(msg) {
+      switch (msg.type) {
+        case "PING":
+          if (msg.name && !state.partnerName) state.partnerName = msg.name;
+          if (state.role === "p1" && msg.role === "p2" && !document.getElementById("screen-lobby").classList.contains("hidden")) {
+            markGuestReady(msg.name);
+          }
+          break;
+
+        case "HELLO_GUEST":
+          if (state.role === "p1") {
+            markGuestReady(msg.name);
+            syncHostState(false);
+          }
+          break;
+
+        case "FULL_SYNC":
+          if (state.role === "p2") {
+            state.partnerName = msg.p1Name;
+            state.items = msg.items;
+            state.step = msg.step;
+            state.coins = msg.coins;
+            state.wins = msg.wins;
+            state.powers = msg.powers;
+            state.currentRound.p1Bid = msg.p1Bid;
+            state.currentRound.p2Bid = msg.p2Bid;
+            state.currentRound.doubleActive = msg.doubleActive;
+            state.currentRound.peekUsedBy = msg.peekUsedBy;
+            state.ledger = msg.ledger;
+
+            if (!msg.started) {
+              document.getElementById("screen-home").classList.add("hidden");
+              document.getElementById("screen-lobby").classList.remove("hidden");
+              document.getElementById("lobby-code").textContent = state.roomCode;
+              document.getElementById("lobby-badge").textContent = `${state.items.length} معروض • 1000 عملة`;
+              document.getElementById("lobby-p1").textContent = msg.p1Name;
+              document.getElementById("lobby-p2").textContent = `${state.myName} (إنت)`;
+              document.getElementById("lobby-p2").className = "text-xs font-black text-white";
+              document.getElementById("lobby-p2-tag").textContent = "1000 🪙 جاهز";
+              document.getElementById("btn-start-txt").textContent = `في انتظار ${msg.p1Name} يبدأ المزاد...`;
+            } else {
+              document.getElementById("screen-home").classList.add("hidden");
+              document.getElementById("screen-lobby").classList.add("hidden");
+              document.getElementById("screen-game").classList.remove("hidden");
+              renderAuctionStage();
+            }
+          }
+          break;
+
+        case "BEGIN_AUCTION":
+          Sound.play(640, 0.12);
+          document.getElementById("screen-lobby").classList.add("hidden");
+          document.getElementById("screen-game").classList.remove("hidden");
+          renderAuctionStage();
+          break;
+
+        case "LOCK_BID":
+          if (msg.role === "p1") state.currentRound.p1Bid = msg.amount;
+          else state.currentRound.p2Bid = msg.amount;
+          Sound.play(350, 0.08);
+
+          if (state.currentRound.peekUsedBy && state.currentRound.peekUsedBy !== msg.role) {
+            showToast(`🕵️ كشف المزايدة: شريكك حط ${msg.amount} عملة!`);
+          }
+
+          if (state.currentRound.p1Bid !== null && state.currentRound.p2Bid !== null) {
+            settleCurrentAuction();
+          }
+          renderAuctionStage();
+          break;
+
+        case "POWER_USED":
+          applyPowerEffect(msg.role, msg.power);
+          break;
+
+        case "NEXT_ITEM":
+          advanceAuctionStep();
+          break;
+
+        case "FINISH_ALL":
+          renderFinalReport();
+          break;
+      }
+    }
+
+    function markGuestReady(guestName) {
+      state.partnerName = guestName;
+      Sound.play(660, 0.12);
+      document.getElementById("lobby-p2").textContent = guestName;
+      document.getElementById("lobby-p2").className = "text-xs font-black text-white";
+      document.getElementById("lobby-p2-num").className = "w-7 h-7 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black text-xs";
+      document.getElementById("lobby-p2-tag").textContent = "1000 🪙 جاهز";
+      document.getElementById("lobby-p2-tag").className = "text-[11px] font-bold text-emerald-400 bg-emerald-500/15 px-2.5 py-0.5 rounded-full";
+      document.getElementById("lobby-p2-box").className = "flex items-center justify-between bg-slate-950 p-2.5 rounded-2xl border border-emerald-500/40";
+
+      const btn = document.getElementById("btn-start-auction");
+      btn.disabled = false;
+      document.getElementById("btn-start-txt").textContent = "🔨 دُق المطرقة وابدأ المزاد";
+    }
+
+    function syncHostState(started = false) {
+      if (state.role !== "p1") return;
+      sendPacket({
+        type: "FULL_SYNC",
+        started,
+        p1Name: state.myName,
+        items: state.items,
+        step: state.step,
+        coins: state.coins,
+        wins: state.wins,
+        powers: state.powers,
+        p1Bid: state.currentRound.p1Bid,
+        p2Bid: state.currentRound.p2Bid,
+        doubleActive: state.currentRound.doubleActive,
+        peekUsedBy: state.currentRound.peekUsedBy,
+        ledger: state.ledger
+      });
+    }
+
+    function hostLaunchAuction() {
+      if (state.role !== "p1") return;
+      Sound.play(680, 0.14);
+      sendPacket({ type: "BEGIN_AUCTION" });
+      syncHostState(true);
+      document.getElementById("screen-lobby").classList.add("hidden");
+      document.getElementById("screen-game").classList.remove("hidden");
+      renderAuctionStage();
+    }
+
+    // ==================== 5. وضع اللعب على نفس الموبايل ====================
+    function startLocalAuction() {
+      const p1 = document.getElementById("inp-name").value.trim() || "المتزايد الأول";
+      const p2 = document.getElementById("inp-p2-local").value.trim() || "المتزايد الثاني";
+      const count = parseInt(document.getElementById("sel-local-count").value, 10);
+
+      state.isLocal = true;
+      state.role = "p1";
+      state.myName = p1;
+      state.partnerName = p2;
+      resetGameData(count);
+
+      updateNetBadge("green", "وضع نفس الموبايل جاهز 📱");
+      document.getElementById("screen-home").classList.add("hidden");
+      document.getElementById("screen-game").classList.remove("hidden");
+      renderAuctionStage();
+    }
+
+    // ==================== 6. منطق المزايدة ودق المطرقة ====================
+    function getPlayerName(role) {
+      if (state.isLocal) return role === "p1" ? state.myName : state.partnerName;
+      return role === state.role ? state.myName : (state.partnerName || "الطرف الثاني");
+    }
+
+    function getActiveBidderRole() {
+      if (state.isLocal) {
+        return state.currentRound.p1Bid === null ? "p1" : "p2";
+      }
+      return state.role;
+    }
+
+    function renderAuctionStage() {
+      if (state.step >= state.items.length) {
+        renderFinalReport();
+        return;
+      }
+
+      const item = state.items[state.step];
+      const dim = DIMENSIONS[item.dim];
+      const activeRole = getActiveBidderRole();
+      const myCoins = state.coins[activeRole];
+
+      // تحديث الأرصدة العلوية
+      document.getElementById("w-name-1").textContent = getPlayerName("p1");
+      document.getElementById("w-name-2").textContent = getPlayerName("p2");
+      document.getElementById("w-coins-1").textContent = state.coins.p1;
+      document.getElementById("w-coins-2").textContent = state.coins.p2;
+      document.getElementById("w-wins-1").textContent = state.wins.p1;
+      document.getElementById("w-wins-2").textContent = state.wins.p2;
+
+      // تحديث التقدم وبيانات المعروض
+      document.getElementById("ui-dim-badge").textContent = dim.label;
+      document.getElementById("ui-step").textContent = `${state.step + 1} / ${state.items.length}`;
+      document.getElementById("ui-bar").style.width = `${Math.round(((state.step + 1) / state.items.length) * 100)}%`;
+
+      document.getElementById("item-icon").textContent = item.icon;
+      document.getElementById("item-title").textContent = item.title;
+      document.getElementById("item-desc").textContent = item.desc;
+      document.getElementById("item-tradeoff").textContent = `⚖️ المقايضة: ${item.tradeoff}`;
+
+      const dblTag = document.getElementById("item-double-tag");
+      if (state.currentRound.doubleActive) dblTag.classList.remove("hidden");
+      else dblTag.classList.add("hidden");
+
+      const peekTag = document.getElementById("peek-alert");
+      if (state.currentRound.peekUsedBy) peekTag.classList.remove("hidden");
+      else peekTag.classList.add("hidden");
+
+      // إعداد شريط المزايدة
+      const slider = document.getElementById("bid-slider");
+      slider.max = myCoins;
+      if (state.currentRound.draftBid > myCoins) state.currentRound.draftBid = myCoins;
+      slider.value = state.currentRound.draftBid;
+      document.getElementById("bid-display").textContent = state.currentRound.draftBid;
+
+      document.getElementById("bidder-label").textContent = state.isLocal
+        ? `دور "${getPlayerName(activeRole)}" يحط عرضه في السر (رصيده: ${myCoins} 🪙):`
+        : `مزايدتك السرية (رصيدك المتبقي: ${myCoins} 🪙):`;
+
+      // أزرار القوى الخاصة
+      const bothLocked = state.currentRound.p1Bid !== null && state.currentRound.p2Bid !== null;
+      document.getElementById("pwr-peek").disabled = !state.powers[activeRole].peek || bothLocked || !!state.currentRound.peekUsedBy;
+      document.getElementById("pwr-double").disabled = !state.powers[activeRole].double || bothLocked || state.currentRound.doubleActive;
+
+      // تبديل المراحل (مزايدة / انتظار / كشف)
+      const pBid = document.getElementById("phase-bid");
+      const pWait = document.getElementById("phase-wait");
+      const pRev = document.getElementById("phase-reveal");
+
+      const myLockedAmount = activeRole === "p1" ? state.currentRound.p1Bid : state.currentRound.p2Bid;
+
+      if (bothLocked) {
+        pBid.classList.add("hidden");
+        pWait.classList.add("hidden");
+        pRev.classList.remove("hidden");
+        renderRevealStage();
+      } else if (myLockedAmount !== null && !state.isLocal) {
+        pBid.classList.add("hidden");
+        pRev.classList.add("hidden");
+        pWait.classList.remove("hidden");
+        const partnerRole = activeRole === "p1" ? "p2" : "p1";
+        document.getElementById("wait-partner-txt").textContent = `في انتظار "${getPlayerName(partnerRole)}" يثبّت عرضه...`;
+        document.getElementById("my-sealed-bid").textContent = myLockedAmount;
+      } else {
+        pBid.classList.remove("hidden");
+        pWait.classList.add("hidden");
+        pRev.classList.add("hidden");
+      }
+    }
+
+    function onSliderChange(val) {
+      state.currentRound.draftBid = parseInt(val, 10) || 0;
+      document.getElementById("bid-display").textContent = state.currentRound.draftBid;
+    }
+
+    function setBidValue(val) {
+      const max = state.coins[getActiveBidderRole()];
+      const clamped = Math.max(0, Math.min(max, val));
+      state.currentRound.draftBid = clamped;
+      document.getElementById("bid-slider").value = clamped;
+      document.getElementById("bid-display").textContent = clamped;
+      Sound.play(420, 0.05);
+    }
+
+    function addBidValue(delta) {
+      setBidValue(state.currentRound.draftBid + delta);
+    }
+
+    function setBidAllIn() {
+      const max = state.coins[getActiveBidderRole()];
+      setBidValue(max);
+      if (max > 0) showToast("🔥 دخلت بكل رصيدك!");
+    }
+
+    function useAuctionPower(power) {
+      const role = getActiveBidderRole();
+      if (!state.powers[role][power]) return;
+      applyPowerEffect(role, power);
+      sendPacket({ type: "POWER_USED", role, power });
+    }
+
+    function applyPowerEffect(role, power) {
+      state.powers[role][power] = false;
+      Sound.play(760, 0.12);
+      const who = getPlayerName(role);
+
+      if (power === "peek") {
+        state.currentRound.peekUsedBy = role;
+        const otherRole = role === "p1" ? "p2" : "p1";
+        const otherBid = state.currentRound[otherRole === "p1" ? "p1Bid" : "p2Bid"];
+        if (otherBid !== null && role === getActiveBidderRole()) {
+          showToast(`🕵️ كشف المزايدة: ${getPlayerName(otherRole)} حط ${otherBid} عملة!`);
+        } else {
+          showToast(`🕵️ ${who} فعّل كشف المزايدة على المعروض ده!`);
+        }
+      } else if (power === "double") {
+        state.currentRound.doubleActive = true;
+        showToast(`🔥 ${who} ضاعف وزن القيمة دي 2x في التقرير النهائي!`);
+      }
+      renderAuctionStage();
+    }
+
+    function lockMyBid() {
+      const role = getActiveBidderRole();
+      const amount = Math.min(state.coins[role], Math.max(0, state.currentRound.draftBid));
+
+      if (role === "p1") state.currentRound.p1Bid = amount;
+      else state.currentRound.p2Bid = amount;
+
+      state.currentRound.draftBid = 0;
+      Sound.play(380, 0.09);
+
+      sendPacket({ type: "LOCK_BID", role, amount });
+
+      if (state.currentRound.p1Bid !== null && state.currentRound.p2Bid !== null) {
+        settleCurrentAuction();
+      }
+      renderAuctionStage();
+    }
+
+    function settleCurrentAuction() {
+      const item = state.items[state.step];
+      if (state.ledger.some(entry => entry.item.id === item.id)) return;
+
+      const b1 = state.currentRound.p1Bid;
+      const b2 = state.currentRound.p2Bid;
+
+      // خصم المبلغ المستثمر من محفظة كل لاعب
+      state.coins.p1 = Math.max(0, state.coins.p1 - b1);
+      state.coins.p2 = Math.max(0, state.coins.p2 - b2);
+
+      let winner = "tie";
+      if (b1 > b2) {
+        winner = "p1";
+        state.wins.p1 += 1;
+      } else if (b2 > b1) {
+        winner = "p2";
+        state.wins.p2 += 1;
+      } else if (b1 > 0) {
+        state.wins.p1 += 1;
+        state.wins.p2 += 1;
+      }
+
+      Sound.play(winner === "tie" ? 500 : 720, 0.16);
+
+      state.ledger.push({
+        item,
+        p1Bid: b1,
+        p2Bid: b2,
+        winner,
+        doubleActive: state.currentRound.doubleActive
+      });
+    }
+
+    function renderRevealStage() {
+      const b1 = state.currentRound.p1Bid;
+      const b2 = state.currentRound.p2Bid;
+      const p1Name = getPlayerName("p1");
+      const p2Name = getPlayerName("p2");
+
+      document.getElementById("rev-p1-name").textContent = p1Name;
+      document.getElementById("rev-p1-bid").textContent = b1;
+      document.getElementById("rev-p2-name").textContent = p2Name;
+      document.getElementById("rev-p2-bid").textContent = b2;
+
+      const c1 = document.getElementById("rev-card-1");
+      const c2 = document.getElementById("rev-card-2");
+      const t1 = document.getElementById("rev-p1-tag");
+      const t2 = document.getElementById("rev-p2-tag");
+      const banner = document.getElementById("reveal-winner-banner");
+
+      if (b1 > b2) {
+        c1.className = "bg-slate-950 rounded-2xl p-2.5 border-2 border-amber-400";
+        c2.className = "bg-slate-950 rounded-2xl p-2.5 border border-slate-700 opacity-80";
+        t1.textContent = "🏆 كسب الوسام";
+        t1.className = "text-[10px] font-black text-amber-300 block";
+        t2.textContent = `اتخصم ${b2} 🪙`;
+        t2.className = "text-[10px] font-bold text-slate-400 block";
+        banner.className = "text-center py-2 px-3 rounded-2xl text-xs font-black border border-amber-400 bg-amber-500/20 text-amber-200";
+        banner.textContent = `🔨 بيعت! "${p1Name}" حسم القيمة دي لصالحه بفارق ${b1 - b2} عملة`;
+      } else if (b2 > b1) {
+        c2.className = "bg-slate-950 rounded-2xl p-2.5 border-2 border-emerald-400";
+        c1.className = "bg-slate-950 rounded-2xl p-2.5 border border-slate-700 opacity-80";
+        t2.textContent = "🏆 كسب الوسام";
+        t2.className = "text-[10px] font-black text-emerald-300 block";
+        t1.textContent = `اتخصم ${b1} 🪙`;
+        t1.className = "text-[10px] font-bold text-slate-400 block";
+        banner.className = "text-center py-2 px-3 rounded-2xl text-xs font-black border border-emerald-400 bg-emerald-500/20 text-emerald-200";
+        banner.textContent = `🔨 بيعت! "${p2Name}" حسم القيمة دي لصالحه بفارق ${b2 - b1} عملة`;
+      } else {
+        c1.className = "bg-slate-950 rounded-2xl p-2.5 border-2 border-sky-400";
+        c2.className = "bg-slate-950 rounded-2xl p-2.5 border-2 border-sky-400";
+        t1.textContent = b1 > 0 ? "🤝 شراكة متساوية" : "محايد";
+        t2.textContent = b2 > 0 ? "🤝 شراكة متساوية" : "محايد";
+        banner.className = "text-center py-2 px-3 rounded-2xl text-xs font-black border border-sky-400 bg-sky-500/20 text-sky-200";
+        banner.textContent = b1 > 0
+          ? `🤝 تعادل مذهل! انتوا الاتنين قدّرتوها بنفس الرقم (${b1} عملة)`
+          : "⚪ انتوا الاتنين عدّيتوا المعروض ده بصفر عملة!";
+      }
+
+      document.getElementById("btn-next-item").textContent =
+        state.step + 1 >= state.items.length ? "عرض التحليل النهائي للشخصيات ←" : "المعروض التالي في المزاد ←";
+    }
+
+    function requestNextItem() {
+      sendPacket({ type: "NEXT_ITEM" });
+      advanceAuctionStep();
+    }
+
+    function advanceAuctionStep() {
+      state.step += 1;
+      state.currentRound = { p1Bid: null, p2Bid: null, draftBid: 0, doubleActive: false, peekUsedBy: null };
+
+      if (state.step >= state.items.length) {
+        renderFinalReport();
+      } else {
+        Sound.play(540, 0.08);
+        const card = document.getElementById("item-card");
+        card.classList.remove("animate-pop");
+        void card.offsetWidth;
+        card.classList.add("animate-pop");
+        renderAuctionStage();
+      }
+    }
+
+    function endAuctionNow() {
+      if (!state.ledger.length) {
+        showToast("زايدوا على معروض واحد على الأقل الأول!");
+        return;
+      }
+      sendPacket({ type: "FINISH_ALL" });
+      renderFinalReport();
+    }
+
+    // ==================== 7. التقرير التحليلي العميق ====================
+    function renderFinalReport() {
+      Sound.play(700, 0.16);
+      document.getElementById("screen-game").classList.add("hidden");
+      document.getElementById("screen-report").classList.remove("hidden");
+
+      const p1 = getPlayerName("p1");
+      const p2 = getPlayerName("p2");
+      document.getElementById("rep-subtitle").textContent = `${p1} (تبقى ${state.coins.p1} 🪙) • ${p2} (تبقى ${state.coins.p2} 🪙)`;
+
+      // حساب التوافق بناءً على تقارب المزايدات في كل معروض
+      let totalSimilarity = 0;
+      let totalWeight = 0;
+
+      const dimTotals = {
+        romance:  { p1: 0, p2: 0 },
+        security: { p1: 0, p2: 0 },
+        freedom:  { p1: 0, p2: 0 },
+        family:   { p1: 0, p2: 0 }
+      };
+
+      let bestShared = null;
+      let bestSharedScore = -1;
+      let biggestGap = null;
+      let biggestGapDiff = -1;
+
+      state.ledger.forEach(row => {
+        const w = row.doubleActive ? 2 : 1;
+        const b1 = row.p1Bid * w;
+        const b2 = row.p2Bid * w;
+
+        dimTotals[row.item.dim].p1 += b1;
+        dimTotals[row.item.dim].p2 += b2;
+
+        const diff = Math.abs(row.p1Bid - row.p2Bid);
+        const sim = Math.max(0, 100 - Math.round((diff / 300) * 100));
+        totalSimilarity += sim * w;
+        totalWeight += w;
+
+        const sharedSum = row.p1Bid + row.p2Bid - diff;
+        if (sharedSum > bestSharedScore && row.p1Bid > 0 && row.p2Bid > 0) {
+          bestSharedScore = sharedSum;
+          bestShared = row;
+        }
+
+        if (diff > biggestGapDiff) {
+          biggestGapDiff = diff;
+          biggestGap = row;
+        }
+      });
+
+      const matchPct = totalWeight > 0 ? Math.round(totalSimilarity / totalWeight) : 0;
+      document.getElementById("rep-match-pct").textContent = `${matchPct}%`;
+      document.getElementById("rep-match-desc").textContent =
+        matchPct >= 78 ? "تطابق مذهل في بوصلة الحياة وأولويات البيت ✨"
+        : matchPct >= 52 ? "توازن صحي: نقاط التقاء قوية واختلافات بتكمّل بعض 🤝"
+        : "اختلاف واضح في الأولويات — محتاجين تتفقوا على حلول وسط بدري 💡";
+
+      // رسم مقارنة الأبعاد الـ 4
+      const dimBox = document.getElementById("rep-dimensions");
+      dimBox.innerHTML = Object.keys(DIMENSIONS).map(key => {
+        const d = DIMENSIONS[key];
+        const v1 = dimTotals[key].p1;
+        const v2 = dimTotals[key].p2;
+        const maxRef = Math.max(300, v1, v2);
+        const w1 = Math.min(100, Math.round((v1 / maxRef) * 100));
+        const w2 = Math.min(100, Math.round((v2 / maxRef) * 100));
+
+        return `
+          <div class="bg-slate-950 border border-white/10 rounded-2xl p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between font-black text-slate-200">
+              <span>${d.label}</span>
+              <span class="text-[10.5px] text-slate-400">${p1}: ${v1} 🪙 | ${p2}: ${v2} 🪙</span>
+            </div>
+            <div class="space-y-1">
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-amber-400" style="width:${w1}%"></div>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-400" style="width:${w2}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // أبرز الاكتشافات
+      document.getElementById("rep-top-shared").textContent = bestShared
+        ? `"${bestShared.item.title}" (${p1} دفع ${bestShared.p1Bid} 🪙 و ${p2} دفع ${bestShared.p2Bid} 🪙)`
+        : "مفيش معروض مشترك اتدفع فيه رصيد من الطرفين";
+
+      document.getElementById("rep-biggest-gap").textContent = biggestGap && biggestGapDiff > 0
+        ? `"${biggestGap.item.title}" — فرق ${biggestGapDiff} عملة (${p1}: ${biggestGap.p1Bid} 🪙 مقابل ${p2}: ${biggestGap.p2Bid} 🪙)`
+        : "مفيش فجوة كبيرة — اختياراتكم كانت قريبة جداً!";
+
+      const spent1 = 1000 - state.coins.p1;
+      const spent2 = 1000 - state.coins.p2;
+      const style1 = spent1 >= 850 ? "مندفع وبيستثمر بقوة في اللي بيحبه" : spent1 >= 500 ? "متوازن وبيحسب خطواته" : "حذر ومقتصد جداً في مشاعره وموارده";
+      const style2 = spent2 >= 850 ? "مندفع وبيستثمر بقوة في اللي بيحبه" : spent2 >= 500 ? "متوازن وبيحسب خطواته" : "حذر ومقتصد جداً في مشاعره وموارده";
+      document.getElementById("rep-style").textContent = `${p1}: ${style1} • ${p2}: ${style2}`;
+
+      // كشف الحساب التفصيلي
+      document.getElementById("rep-ledger").innerHTML = state.ledger.map(r => `
+        <div class="flex items-center justify-between bg-slate-950 border border-white/10 rounded-xl px-2.5 py-2 gap-2">
+          <span class="font-bold text-slate-200 truncate">${r.item.icon} ${r.item.title}</span>
+          <span class="shrink-0 font-black text-amber-300">${r.p1Bid} vs ${r.p2Bid} 🪙</span>
+        </div>
+      `).join("");
+    }
+
+    function copyCode() {
+      copyClipboard(state.roomCode, `تم نسخ كود القاعة: ${state.roomCode}`);
+    }
+
+    function copyShareLink() {
+      const base = window.location.href.split("?")[0];
+      const text = `تعالى نلعب "مزاد القيم والحياة" 🔨🪙\nكل واحد معاه 1000 عملة ذهبية نشوف هنصرفهم على إيه!\nافتح الرابط: ${base}?room=${state.roomCode}\nأو اكتب الكود: ${state.roomCode}`;
+      copyClipboard(text, "تم نسخ رابط الدعوة! ابعته على واتساب");
+    }
+
+    function copyReportText() {
+      const p1 = getPlayerName("p1");
+      const p2 = getPlayerName("p2");
+      const pct = document.getElementById("rep-match-pct").textContent;
+      const shared = document.getElementById("rep-top-shared").textContent;
+      const gap = document.getElementById("rep-biggest-gap").textContent;
+      const text = `🔨 نتيجة "مزاد القيم والحياة" بين ${p1} و ${p2}:\n• تطابق الأولويات: ${pct}\n• أكتر قيمة اتفقنا عليها: ${shared}\n• أكبر فجوة بينا: ${gap}`;
+      copyClipboard(text, "تم نسخ ملخص المزاد للمشاركة!");
+    }
+
+    function copyClipboard(str, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(msg);
+      } catch (e) {
+        showToast("تعذر النسخ التلقائي");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function goHome() {
+      if (state.pingLoop) clearInterval(state.pingLoop);
+      if (state.mqtt) {
+        try { state.mqtt.end(true); } catch (e) {}
+        state.mqtt = null;
+      }
+      state.roomCode = "";
+      document.getElementById("screen-lobby").classList.add("hidden");
+      document.getElementById("screen-game").classList.add("hidden");
+      document.getElementById("screen-report").classList.add("hidden");
+      document.getElementById("screen-home").classList.remove("hidden");
+      updateNetBadge("amber", "جاهز لبدء المزاد 🔨");
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      el.classList.remove("opacity-0");
+      el.classList.add("opacity-100");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.remove("opacity-100");
+        el.classList.add("opacity-0");
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
