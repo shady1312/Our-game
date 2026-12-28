@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>رسمتكِ في خيالي ✨</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #050508;
+            color: #ffffff;
+            font-family: 'Cairo', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* شاشة البدء التفاعلية */
+        #welcome-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #130f22 0%, #030206 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 1.5s ease;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .gift-box {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            animation: pulse 2s infinite;
+        }
+
+        .gift-box:hover {
+            transform: scale(1.1);
+        }
+
+        .gift-box svg {
+            width: 100%;
+            height: 100%;
+            fill: #ff3b75;
+            filter: drop-shadow(0 0 18px rgba(255, 59, 117, 0.65));
+        }
+
+        .btn-start {
+            margin-top: 28px;
+            padding: 14px 38px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(45deg, #ff3b75, #9c27b0);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(255, 59, 117, 0.5);
+            transition: all 0.4s ease;
+            font-family: 'Cairo', sans-serif;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 40px rgba(255, 59, 117, 0.85);
+        }
+
+        /* مسرح العرض الرئيسي */
+        #experience-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            max-width: 500px;
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* نافذة الكود (الأسلوب البرمجي) */
+        #code-window {
+            position: absolute;
+            bottom: 24px;
+            left: 16px;
+            right: 16px;
+            height: 165px;
+            background: rgba(5, 5, 10, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.68rem;
+            color: #4af626;
+            overflow-y: hidden;
+            z-index: 5;
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            direction: ltr;
+            text-align: left;
+            transition: opacity 1.5s ease, transform 1.5s ease;
+        }
+
+        .code-line {
+            white-space: pre;
+            margin-bottom: 3px;
+            opacity: 0.9;
+            animation: fadeIn 0.1s forwards;
+        }
+
+        /* حاوية الصورة والدخان */
+        #photo-reveal-container {
+            position: absolute;
+            top: 46%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.92);
+            width: 84%;
+            max-width: 355px;
+            aspect-ratio: 9/16;
+            z-index: 4;
+            opacity: 0;
+            transition: all 3s cubic-bezier(0.19, 1, 0.22, 1);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 0 55px rgba(255, 59, 117, 0.28);
+            border: 1.5px solid rgba(255, 105, 180, 0.25);
+            pointer-events: none;
+        }
+
+        #photo-reveal-container.active {
+            opacity: 1;
+            transform: translate(-50%, -52%) scale(1);
+            pointer-events: auto;
+        }
+
+        .reveal-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(1.04) contrast(1.04);
+        }
+
+        /* طبقة التدرج والدخان فوق الصورة */
+        .smoke-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(0deg, rgba(5, 5, 8, 0.82) 0%, rgba(5, 5, 8, 0) 28%, rgba(5, 5, 8, 0) 72%, rgba(5, 5, 8, 0.45) 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* كلمات الأغنية المتحركة */
+        #lyrics-container {
+            position: absolute;
+            top: 5%;
+            left: 12px;
+            right: 12px;
+            text-align: center;
+            z-index: 6;
+            min-height: 75px;
+            pointer-events: none;
+        }
+
+        .lyric-line {
+            font-family: 'Amiri', serif;
+            font-size: 1.55rem;
+            color: #ffd700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.85), 0 0 30px rgba(255, 105, 180, 0.65);
+            opacity: 0;
+            transform: translateY(15px);
+            transition: all 1.2s cubic-bezier(0.19, 1, 0.22, 1);
+            line-height: 1.55;
+        }
+
+        .lyric-line.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* رسالة الحب النهائية */
+        #love-note {
+            position: absolute;
+            bottom: 24px;
+            left: 18px;
+            right: 18px;
+            text-align: center;
+            z-index: 10;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 2s ease 1.5s;
+            background: rgba(10, 8, 16, 0.82);
+            padding: 14px 16px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 59, 117, 0.35);
+            backdrop-filter: blur(10px);
+        }
+
+        #love-note.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #love-note h2 {
+            font-size: 1.22rem;
+            color: #ff4b82;
+            text-shadow: 0 0 12px rgba(255, 75, 130, 0.55);
+            margin-bottom: 5px;
+        }
+
+        #love-note p {
+            font-size: 0.92rem;
+            color: #e6dff5;
+            line-height: 1.5;
+        }
+
+        /* زرار كتم/تشغيل الصوت */
+        #sound-toggle {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 50;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            font-size: 1.1rem;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(255, 59, 117, 0.4)); }
+            50% { transform: scale(1.08); filter: drop-shadow(0 0 25px rgba(255, 59, 117, 0.85)); }
+            100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(255, 59, 117, 0.4)); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- زر التحكم بالصوت -->
+    <button id="sound-toggle" onclick="toggleMute()" title="تشغيل / إيقاف الصوت">🔊</button>
+
+    <!-- شاشة الهدية الترحيبية -->
+    <div id="welcome-screen">
+        <div class="gift-box" onclick="startExperience()">
+            <svg viewBox="0 0 24 24">
+                <path d="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z"/>
+            </svg>
+        </div>
+        <h2 style="color: #fff; margin-top: 20px; font-weight: 600;">مفاجأة ليكي ✨</h2>
+        <button class="btn-start" onclick="startExperience()">افتحي الهدية</button>
+    </div>
+
+    <!-- مسرح التجربة -->
+    <div id="experience-container">
+        <canvas id="particleCanvas"></canvas>
+
+        <div id="lyrics-container">
+            <div id="lyric-text" class="lyric-line">رَسَمْتُكِ يَا حَبِيبَتِي فِي خَيَالِي...</div>
+        </div>
+
+        <!-- الصورة الفنية بالدخان -->
+        <div id="photo-reveal-container">
+            <img class="reveal-image" src="smoke_art.jpg" alt="رسمتك في خيالي" id="mainPhoto">
+            <div class="smoke-overlay"></div>
+        </div>
+
+        <!-- نافذة الكود (محاكاة للفيديو) -->
+        <div id="code-window">
+            <div id="code-content"></div>
+        </div>
+
+        <!-- رسالة الحب النهائية -->
+        <div id="love-note">
+            <h2>رسمتكِ في خيالي... ولم أرسم سواكِ ❤️</h2>
+            <p>كل وردة في الدنيا بتبان أجمل لما تلمس إيديكي.. ربنا يحفظ ضحكتك دايماً.</p>
+        </div>
+    </div>
+
+    <!-- ملف الصوت المرفق -->
+    <audio id="bg-music" src="song.m4a" preload="auto" loop></audio>
+
+    <script>
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        const bgMusic = document.getElementById('bg-music');
+        const soundToggle = document.getElementById('sound-toggle');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        function toggleMute() {
+            if (bgMusic.muted) {
+                bgMusic.muted = false;
+                soundToggle.textContent = '🔊';
+            } else {
+                bgMusic.muted = true;
+                soundToggle.textContent = '🔇';
+            }
+        }
+
+        // كود بايثون محاكي للفيديو الأصلي
+        const pythonCodeLines = [
+            "# custom_gift.py / generative romance",
+            "import numpy as np",
+            "import math",
+            "from PIL import Image",
+            "",
+            "def build_rose(points, axis, light, span, spacing):",
+            "    lily_dirs = np.array([[0, 1, 0]])",
+            "    ORIGIN = DOME_CENTER + axis * 1.6",
+            "    for k in range(petals):",
+            "        q = k / (petals - 1)",
+            "        reach = ROSE_SIZE * (0.95 + 0.22 * q)",
+            "        span = 1.35 - 0.50 * q",
+            "        ns = max(6, int(2 * span * ROSE_SIZE / spacing))",
+            "        s = np.linspace(0.25, 1.0, ns)[:, None]",
+            "        curl = 0.55 * q * smoothstep(0.62, 1.0, s)",
+            "        radius = 0.05 + 0.11 * q + reach * s",
+            "        local = np.stack([radius * np.cos(angle), radius * np.sin(angle)])",
+            "        color = mix(rgb(DARK_PINK), rgb(LIGHT_PINK), tone)",
+            "        points.append(local_pos)",
+            "",
+            "def draw_butterfly(time):",
+            "    wings_angle = math.sin(time * 12) * 0.4",
+            "    butterfly_pos = np.array([180 + math.sin(time)*40, 220 + math.cos(time)*20])",
+            "    color_blue = mix(CYAN, DEEP_BLUE, abs(math.sin(time)))",
+            "    points.add_sparkles(butterfly_pos, color_blue)",
+            "",
+            "render_3D_bouquet(points, petals=17, flowers=12)",
+            "morph_to_smoke_particles(image_target='smoke_art.jpg')",
+            "print('Blooming complete. Unveiling her image in smoke...')"
+        ];
+
+        let codeIndex = 0;
+        let charIndex = 0;
+        const codeContent = document.getElementById('code-content');
+
+        function typeCode() {
+            if (codeIndex < pythonCodeLines.length) {
+                const currentLine = pythonCodeLines[codeIndex];
+                if (charIndex === 0) {
+                    const lineDiv = document.createElement('div');
+                    lineDiv.className = 'code-line';
+                    lineDiv.id = `line-${codeIndex}`;
+                    codeContent.appendChild(lineDiv);
+                }
+                const lineDiv = document.getElementById(`line-${codeIndex}`);
+                lineDiv.textContent += currentLine[charIndex];
+                charIndex++;
+
+                if (charIndex >= currentLine.length) {
+                    codeIndex++;
+                    charIndex = 0;
+                    codeContent.scrollTop = codeContent.scrollHeight;
+                }
+                setTimeout(typeCode, Math.random() * 22 + 12);
+            }
+        }
+
+        // نظام الجزيئات (Particles)
+        class Particle {
+            constructor(x, y, color, isBouquet = true) {
+                this.x = x;
+                this.y = y;
+                this.baseX = x;
+                this.baseY = y;
+                this.color = color;
+                this.size = Math.random() * 1.8 + 0.8;
+                this.alpha = Math.random() * 0.5 + 0.5;
+                this.isBouquet = isBouquet;
+                this.angle = Math.random() * Math.PI * 2;
+            }
+
+            update(morphing, targetX, targetY) {
+                if (morphing) {
+                    const dx = targetX - this.x;
+                    const dy = targetY - this.y;
+                    this.x += dx * 0.018 + (Math.sin(this.angle) * 1.1);
+                    this.y += dy * 0.018 + (Math.cos(this.angle) * 1.1);
+                    this.angle += 0.04;
+                    this.alpha -= 0.0015;
+                    if (this.alpha < 0.15) this.alpha = 0.65;
+                } else {
+                    this.angle += 0.015;
+                    this.x = this.baseX + Math.sin(this.angle) * 3.5;
+                    this.y = this.baseY + Math.cos(this.angle) * 3.5;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        const particles = [];
+        let morphing = false;
+
+        function generateBouquet() {
+            const centerX = width / 2;
+            const centerY = height * 0.40;
+
+            // بوكيه الورد
+            for (let i = 0; i < 480; i++) {
+                const r = Math.pow(Math.random(), 0.7) * 115;
+                const theta = Math.random() * Math.PI * 2;
+                const x = centerX + Math.cos(theta) * r;
+                const y = centerY + Math.sin(theta) * r * 0.72 - 20;
+                const pinkHue = Math.floor(Math.random() * 30) + 335;
+                particles.push(new Particle(x, y, `hsl(${pinkHue}, 85%, 65%)`));
+            }
+
+            // ورق ولفافة البوكيه
+            for (let i = 0; i < 300; i++) {
+                const t = Math.random();
+                const x = centerX + (t * 85 - 42.5) * (1 - t * 0.4);
+                const y = centerY + 42 + t * 92;
+                particles.push(new Particle(x, y, `hsl(340, 70%, 55%)`));
+            }
+
+            // الفراشة الزرقاء المضيئة
+            for (let i = 0; i < 70; i++) {
+                const x = centerX + 92 + (Math.random() - 0.5) * 28;
+                const y = centerY - 82 + (Math.random() - 0.5) * 28;
+                particles.push(new Particle(x, y, `hsl(195, 95%, 68%)`));
+            }
+        }
+
+        // توقيتات الكلمات متزامنة مع الأغنية
+        const lyrics = [
+            { time: 1500, text: "رَسَمْتُكِ يَا حَبِيبَتِي فِي خَيَالِي..." },
+            { time: 6500, text: "وَلَمْ أَرْسُمْ سِوَاكِ... ✨" },
+            { time: 13500, text: "بِلَوْحِ بَالِي جَعَلْتُكِ قِبْلَةً فِي مِحْرَابِ رُوحِي 🌹" },
+            { time: 21000, text: "وَحَالِي لَمْ يَزَلْ بِهَوَاكِ حَالِي..." }
+        ];
+
+        function handleLyrics() {
+            lyrics.forEach(item => {
+                setTimeout(() => {
+                    const lyricText = document.getElementById('lyric-text');
+                    lyricText.classList.remove('active');
+                    setTimeout(() => {
+                        lyricText.textContent = item.text;
+                        lyricText.classList.add('active');
+                    }, 450);
+                }, item.time);
+            });
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(5, 5, 8, 0.16)';
+            ctx.fillRect(0, 0, width, height);
+
+            particles.forEach(p => {
+                p.update(morphing, width / 2, height * 0.45);
+                p.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        function startExperience() {
+            document.getElementById('welcome-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('welcome-screen').style.display = 'none';
+                soundToggle.style.display = 'flex';
+            }, 1200);
+
+            bgMusic.play().catch(e => console.log("Audio play error:", e));
+
+            generateBouquet();
+            animate();
+            typeCode();
+            handleLyrics();
+
+            // لحظة التحول للدخان وظهور الصورة (بعد 9 ثوانٍ)
+            setTimeout(() => {
+                morphing = true;
+                document.getElementById('code-window').style.opacity = '0';
+                document.getElementById('code-window').style.transform = 'translateY(30px)';
+                
+                setTimeout(() => {
+                    document.getElementById('photo-reveal-container').classList.add('active');
+                    document.getElementById('love-note').classList.add('show');
+                }, 1400);
+            }, 9000);
+        }
+    </script>
+</body>
+</html>
