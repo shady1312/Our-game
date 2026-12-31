@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>رَسَمْتُكِ يَا حَبِيبَتِي فِي خَيَالِي</title>
+<title>إلى سلمى ✨ 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   * {
     margin: 0;
@@ -17,39 +17,105 @@
 
   body, html {
     width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: radial-gradient(circle at center, #140710 0%, #050205 100%);
-    font-family: 'Amiri', serif;
+    min-height: 100%;
+    background: radial-gradient(circle at top, #1b0a16 0%, #070309 65%, #030104 100%);
+    font-family: 'Cairo', sans-serif;
     color: #fff;
+    overflow-x: hidden;
     user-select: none;
   }
 
-  canvas {
+  #fxCanvas {
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
     height: 100%;
-    display: block;
+    z-index: 1;
+    pointer-events: none;
   }
 
-  #bgCanvas { z-index: 1; }
-  #roseCanvas { z-index: 2; }
+  /* Test Control Bar */
+  .test-bar {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: rgba(15, 7, 16, 0.78);
+    border: 1px solid rgba(253, 230, 138, 0.3);
+    padding: 6px 10px;
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+  }
+
+  .test-btn {
+    background: rgba(244, 63, 94, 0.22);
+    border: 1px solid rgba(251, 113, 133, 0.45);
+    color: #ffe4e6;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .test-btn:hover {
+    background: rgba(244, 63, 94, 0.45);
+    transform: translateY(-1px);
+  }
+
+  .test-btn.secondary {
+    background: rgba(251, 191, 36, 0.16);
+    border-color: rgba(253, 230, 138, 0.4);
+    color: #fde68a;
+  }
+
+  /* Independent Background Music Button */
+  #bgMusicBtn {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 7, 16, 0.8);
+    border: 1px solid rgba(253, 230, 138, 0.45);
+    color: #fde68a;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.2);
+    transition: all 0.25s ease;
+  }
+
+  #bgMusicBtn.playing {
+    border-color: #34d399;
+    color: #a7f3d0;
+    box-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
+  }
 
   /* Start Overlay */
   #startOverlay {
     position: fixed;
     inset: 0;
-    z-index: 20;
-    background: radial-gradient(circle at center, rgba(25, 8, 18, 0.92) 0%, rgba(5, 2, 5, 0.98) 100%);
+    z-index: 60;
+    background: radial-gradient(circle at center, rgba(30, 10, 22, 0.96) 0%, rgba(4, 2, 6, 0.99) 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
     padding: 24px;
-    transition: opacity 1.2s ease, visibility 1.2s ease;
+    transition: opacity 0.9s ease, visibility 0.9s ease;
   }
 
   #startOverlay.hidden {
@@ -58,208 +124,520 @@
     pointer-events: none;
   }
 
-  .glow-btn {
-    position: relative;
-    background: linear-gradient(135deg, rgba(225, 29, 72, 0.25), rgba(159, 18, 57, 0.45));
-    border: 1px solid rgba(251, 113, 133, 0.5);
-    color: #ffe4e6;
+  .start-tag {
+    font-family: 'Amiri', serif;
+    font-size: 1.35rem;
+    color: #fde68a;
+    margin-bottom: 16px;
+    text-shadow: 0 0 14px rgba(253, 230, 138, 0.45);
+  }
+
+  .start-btn {
+    background: linear-gradient(135deg, #e11d48, #9f1239);
+    border: 1.5px solid rgba(254, 205, 211, 0.65);
+    color: #fff1f2;
     font-family: 'Aref Ruqaa', serif;
-    font-size: clamp(1.4rem, 4vw, 1.9rem);
-    padding: 16px 42px;
+    font-size: clamp(1.4rem, 4.5vw, 1.9rem);
+    padding: 16px 38px;
     border-radius: 50px;
     cursor: pointer;
-    box-shadow: 0 0 30px rgba(225, 29, 72, 0.35), inset 0 0 15px rgba(255, 228, 230, 0.15);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    animation: pulseBtn 2.5s infinite ease-in-out;
+    box-shadow: 0 0 35px rgba(225, 29, 72, 0.55);
+    animation: pulseGlow 2.3s infinite ease-in-out;
   }
 
-  .glow-btn:hover, .glow-btn:active {
-    transform: scale(1.05);
-    box-shadow: 0 0 45px rgba(244, 63, 94, 0.65), inset 0 0 20px rgba(255, 228, 230, 0.3);
+  @keyframes pulseGlow {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 28px rgba(225, 29, 72, 0.45); }
+    50% { transform: scale(1.04); box-shadow: 0 0 48px rgba(244, 63, 94, 0.8); }
   }
 
-  @keyframes pulseBtn {
-    0%, 100% { box-shadow: 0 0 25px rgba(225, 29, 72, 0.35); }
-    50% { box-shadow: 0 0 45px rgba(244, 63, 94, 0.65); }
+  .start-hint {
+    margin-top: 14px;
+    font-size: 0.92rem;
+    color: rgba(254, 205, 211, 0.75);
   }
 
-  .hint-text {
-    margin-top: 16px;
-    font-size: 1rem;
-    color: rgba(253, 164, 175, 0.7);
-    letter-spacing: 0.5px;
+  /* Main Container */
+  .main-wrap {
+    position: relative;
+    z-index: 10;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 72px 18px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
   }
 
-  /* Sound Toggle Button */
-  #soundBtn {
-    position: fixed;
-    top: 20px;
-    left: 20px;
-    z-index: 15;
-    width: 44px;
-    height: 44px;
+  .hidden-scene {
+    display: none !important;
+  }
+
+  /* Countdown Scene */
+  .countdown-card {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(251, 113, 133, 0.28);
+    border-radius: 28px;
+    padding: 32px 20px;
+    text-align: center;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  .moon-preview {
+    width: 130px;
+    height: 130px;
+    margin: 0 auto 18px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(251, 191, 36, 0.45);
+    overflow: hidden;
+    border: 2px solid rgba(253, 230, 138, 0.45);
+    box-shadow: 0 0 35px rgba(253, 230, 138, 0.25);
+    background: radial-gradient(circle at 35% 35%, #fef9c3, #94a3b8 65%, #1e293b 100%);
+  }
+
+  .moon-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cd-title {
+    font-family: 'Aref Ruqaa', serif;
+    font-size: clamp(1.7rem, 5vw, 2.4rem);
+    color: #ffe4e6;
+    margin-bottom: 6px;
+    text-shadow: 0 0 18px rgba(244, 63, 94, 0.65);
+  }
+
+  .cd-sub {
+    font-size: 0.98rem;
+    color: #fecdd3;
+    opacity: 0.88;
+    margin-bottom: 24px;
+  }
+
+  .timer-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+
+  .time-box {
+    background: rgba(225, 29, 72, 0.14);
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    border-radius: 18px;
+    padding: 14px 6px;
+  }
+
+  .time-num {
+    font-size: clamp(1.6rem, 5vw, 2.2rem);
+    font-weight: 700;
     color: #fde68a;
+    line-height: 1.1;
+  }
+
+  .time-lbl {
+    font-size: 0.8rem;
+    color: #fecdd3;
+    margin-top: 4px;
+  }
+
+  /* Celebration Scene (Post-Midnight) */
+  .hero-header {
+    text-align: center;
+    animation: fadeUp 1s ease forwards;
+  }
+
+  .year-pill {
+    display: inline-block;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(253, 230, 138, 0.45);
+    color: #fde68a;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 5px 20px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.25);
+  }
+
+  .hero-title {
+    font-family: 'Aref Ruqaa', serif;
+    font-size: clamp(2rem, 6.2vw, 3rem);
+    color: #ffe4e6;
+    text-shadow: 0 0 22px rgba(244, 63, 94, 0.85);
+    line-height: 1.4;
+  }
+
+  /* Photo Gallery */
+  .photos-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 540px) {
+    .photos-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .photo-card {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(251, 113, 133, 0.32);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    aspect-ratio: 4 / 5;
+  }
+
+  .photo-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s ease;
+  }
+
+  .photo-card:hover img {
+    transform: scale(1.04);
+  }
+
+  .photo-caption {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    padding: 24px 10px 10px;
+    background: linear-gradient(to top, rgba(6, 2, 8, 0.9), transparent);
+    font-size: 0.85rem;
+    color: #ffe4e6;
+    text-align: center;
+  }
+
+  /* Heartfelt Message Card */
+  .letter-card {
+    width: 100%;
+    background: linear-gradient(165deg, rgba(38, 12, 26, 0.78), rgba(14, 6, 16, 0.88));
+    border: 1px solid rgba(251, 113, 133, 0.38);
+    border-radius: 26px;
+    padding: 28px 22px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5), inset 0 0 24px rgba(244, 63, 94, 0.08);
+    text-align: center;
+  }
+
+  .letter-text {
+    font-family: 'Amiri', serif;
+    font-size: clamp(1.22rem, 3.8vw, 1.48rem);
+    line-height: 2.05;
+    color: #fff1f2;
+    white-space: pre-line;
+  }
+
+  /* Standalone 3-Song Playlist Section */
+  .songs-section {
+    width: 100%;
+    background: rgba(18, 8, 20, 0.85);
+    border: 1px solid rgba(253, 230, 138, 0.32);
+    border-radius: 26px;
+    padding: 22px 18px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  .songs-header {
+    font-family: 'Aref Ruqaa', serif;
+    font-size: 1.45rem;
+    color: #fde68a;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .track-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .track-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(251, 113, 133, 0.25);
+    border-radius: 18px;
+    padding: 12px 14px;
+    transition: all 0.25s ease;
+  }
+
+  .track-item.active {
+    background: rgba(225, 29, 72, 0.16);
+    border-color: rgba(251, 113, 133, 0.65);
+    box-shadow: 0 0 22px rgba(225, 29, 72, 0.22);
+  }
+
+  .track-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .track-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: right;
+  }
+
+  .track-name {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #ffe4e6;
+  }
+
+  .track-artist {
+    font-size: 0.82rem;
+    color: #fda4af;
+  }
+
+  .play-toggle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #f43f5e, #be123c);
+    color: #fff;
+    font-size: 1rem;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    backdrop-filter: blur(6px);
-    transition: all 0.3s ease;
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(244, 63, 94, 0.4);
+    transition: transform 0.2s ease;
   }
 
-  #soundBtn:hover {
-    background: rgba(251, 191, 36, 0.15);
-    transform: scale(1.08);
+  .play-toggle:hover {
+    transform: scale(1.07);
   }
 
-  /* Poetry & Message Overlay */
-  #messageLayer {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    pointer-events: none;
+  .progress-wrap {
+    margin-top: 10px;
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
     align-items: center;
-    padding: 68px 20px 44px;
-    text-align: center;
+    gap: 8px;
   }
 
-  .top-quote {
-    opacity: 0;
-    transform: translateY(-15px);
-    transition: opacity 2s ease, transform 2s ease;
-  }
-
-  .top-quote.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .main-title {
-    font-family: 'Aref Ruqaa', serif;
-    font-size: clamp(1.7rem, 5.5vw, 2.8rem);
-    color: #ffe4e6;
-    text-shadow: 0 0 18px rgba(244, 63, 94, 0.85), 0 0 35px rgba(225, 29, 72, 0.5);
-    line-height: 1.5;
-    margin-bottom: 10px;
-  }
-
-  .sub-verse {
-    font-family: 'Amiri', serif;
-    font-size: clamp(1.1rem, 3.6vw, 1.5rem);
-    color: #fecdd3;
-    text-shadow: 0 0 12px rgba(251, 113, 133, 0.6);
-    opacity: 0.92;
-  }
-
-  .bottom-quote {
-    opacity: 0;
-    transform: translateY(15px);
-    transition: opacity 2.2s ease, transform 2.2s ease;
-    max-width: 540px;
-  }
-
-  .bottom-quote.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .year-badge {
-    display: inline-block;
-    font-family: 'Amiri', serif;
-    font-size: 1.05rem;
-    color: #fde68a;
-    border: 1px solid rgba(253, 230, 138, 0.35);
-    background: rgba(251, 191, 36, 0.08);
-    padding: 4px 18px;
-    border-radius: 30px;
-    margin-bottom: 10px;
-    box-shadow: 0 0 15px rgba(251, 191, 36, 0.2);
-  }
-
-  .closing-line {
-    font-family: 'Amiri', serif;
-    font-size: clamp(1.15rem, 3.8vw, 1.55rem);
-    color: #fff1f2;
-    text-shadow: 0 0 14px rgba(225, 29, 72, 0.7);
-    line-height: 1.6;
-  }
-
-  #replayBtn {
-    pointer-events: auto;
-    margin-top: 14px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(253, 164, 175, 0.35);
-    color: #fecdd3;
-    font-family: 'Amiri', serif;
-    font-size: 0.95rem;
-    padding: 6px 20px;
-    border-radius: 25px;
+  .progress-bar {
+    flex: 1;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
     cursor: pointer;
-    transition: all 0.3s ease;
   }
 
-  #replayBtn:hover {
-    background: rgba(244, 63, 94, 0.25);
-    color: #fff;
+  .progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #fb7185, #fde68a);
+    transition: width 0.15s linear;
+  }
+
+  .time-tag {
+    font-size: 0.74rem;
+    color: #fecdd3;
+    min-width: 36px;
+    text-align: left;
+  }
+
+  /* Black Dress Note Directly Under the 3 Songs */
+  .black-dress-note {
+    margin-top: 18px;
+    padding: 16px 14px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(15, 10, 18, 0.9), rgba(45, 12, 26, 0.75));
+    border: 1px solid rgba(253, 230, 138, 0.35);
+    text-align: center;
+    font-family: 'Amiri', serif;
+    font-size: clamp(1.15rem, 3.6vw, 1.38rem);
+    color: #fde68a;
+    line-height: 1.7;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 </style>
 </head>
 <body>
 
+  <canvas id="fxCanvas"></canvas>
+
   <!-- Start Screen -->
   <div id="startOverlay">
-    <button class="glow-btn" id="startBtn">افتحي هديتك ✨</button>
-    <div class="hint-text">ارفع الصوت واستمتع باللحظة</div>
+    <div class="start-tag">✨ هدية خاصة إلى سلمى ✨</div>
+    <button class="start-btn" id="startBtn">انقري للكشف عن المفاجأة 🌹</button>
+    <div class="start-hint">ارفع الصوت واستمتع باللحظة</div>
   </div>
 
-  <!-- Sound Toggle -->
-  <button id="soundBtn" title="تشغيل / كتم الصوت" aria-label="Sound Toggle">
-    <svg id="soundIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-    </svg>
+  <!-- Independent Background Music Toggle -->
+  <button id="bgMusicBtn" title="موسيقى الخلفية">
+    <span id="bgMusicIcon">🎵</span>
+    <span id="bgMusicLabel">موسيقى الخلفية</span>
   </button>
 
-  <!-- Canvases -->
-  <canvas id="bgCanvas"></canvas>
-  <canvas id="roseCanvas"></canvas>
-
-  <!-- Text Layer -->
-  <div id="messageLayer">
-    <div class="top-quote" id="topQuote">
-      <div class="main-title">رَسَمْتُكِ يَا حَبِيبَتِي فِي خَيَالِي...</div>
-      <div class="sub-verse">فَأَزْهَرَتِ الدُّنْيَا وَرْداً وَنُوراً فِي عَيْنَيَّ</div>
-    </div>
-
-    <div class="bottom-quote" id="bottomQuote">
-      <div class="year-badge">✨ 2027 ✨</div>
-      <div class="closing-line">كُلُّ عَامٍ وَأَنْتِ أَجْمَلُ حِكَايَةٍ تَبْدَأُ بِهَا سَنَتِي</div>
-      <button id="replayBtn">إعادة رسم الوردة 🌹</button>
-    </div>
+  <!-- Live Preview / Test Bar -->
+  <div class="test-bar">
+    <button class="test-btn" id="btnTestMidnight">تجربة مشهد الساعة 12 الآن ✨</button>
+    <button class="test-btn secondary" id="btnTest5s">⏱️ عد 5 ثواني</button>
+    <button class="test-btn secondary hidden-scene" id="btnBackCountdown">العودة للعد التنازلي</button>
   </div>
+
+  <!-- Audio Elements -->
+  <audio id="bgOudAudio" src="bg_oud.mp3" loop preload="auto"></audio>
+  <audio id="trackPlayer" preload="auto"></audio>
+
+  <main class="main-wrap">
+
+    <!-- SCENE 1: Countdown -->
+    <section class="countdown-card" id="countdownScene">
+      <div class="moon-preview">
+        <img src="moon.jpg" alt="القمر" onerror="this.style.display='none'">
+      </div>
+      <h1 class="cd-title">في انتظار لحظة بداية 2027 معكِ يا سلمى</h1>
+      <p class="cd-sub">باقي على بداية السنة الجديدة بتوقيت القاهرة...</p>
+
+      <div class="timer-grid">
+        <div class="time-box">
+          <div class="time-num" id="cdDays">00</div>
+          <div class="time-lbl">يوم</div>
+        </div>
+        <div class="time-box">
+          <div class="time-num" id="cdHours">00</div>
+          <div class="time-lbl">ساعة</div>
+        </div>
+        <div class="time-box">
+          <div class="time-num" id="cdMins">00</div>
+          <div class="time-lbl">دقيقة</div>
+        </div>
+        <div class="time-box">
+          <div class="time-num" id="cdSecs">00</div>
+          <div class="time-lbl">ثانية</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 2: Celebration -->
+    <section class="hero-header hidden-scene" id="celebHeader">
+      <div class="year-pill">✨ 1 يناير 2027 ✨</div>
+      <h1 class="hero-title">كل سنة وأنتِ أجمل ما في حياتي يا سلمى ❤️</h1>
+    </section>
+
+    <!-- Photos -->
+    <section class="photos-grid hidden-scene" id="photosSection">
+      <div class="photo-card">
+        <img src="moon.jpg" alt="القمر" onerror="this.parentElement.style.background='radial-gradient(circle, #334155, #0f172a)'">
+        <div class="photo-caption">قمر ليلتنا 🌕</div>
+      </div>
+      <div class="photo-card">
+        <img src="us.jpg" alt="صورتنا" onerror="this.parentElement.style.background='radial-gradient(circle, #881337, #1f0710)'">
+        <div class="photo-caption">أجمل صدفة جمعتنا ❤️</div>
+      </div>
+      <div class="photo-card">
+        <img src="stitch.jpg" alt="ستيتش والورد" onerror="this.parentElement.style.background='radial-gradient(circle, #1e3a8a, #090d16)'">
+        <div class="photo-caption">وردك وستيتش 🌹🧸</div>
+      </div>
+    </section>
+
+    <!-- Heartfelt Message -->
+    <section class="letter-card hidden-scene" id="letterSection">
+      <p class="letter-text">اصبحت تائه من جديد لا اعلم ماذا فعلتي بي مجدداً
+انا حقيقة لا اعلم من انتي لكنك الشخص الوحيد الذي استطاع ان يعود بي للهدوء والشرود من جديد
+سماعي لصوتك و انتي تنثري لي حكايتك
+جعلني شارد فيما نحن نتشابه وجعلنا نجتمع بدون سبب
+لما جمعنا القدر في هذا الوقت
+رؤيتي اليكي تبتسمين لي كمثل شجرة تُزرع علي ارض بركان
+خائف من ان تحترقي لاقترابك مني
+لكني احبك ...
+لم ادع لنفسي المساحة لاري غيرك مجدداً انتي من تملكتي قلبي وحدك من جديد وزرعتي فيه الورود
+نظرتي لعينك البنية كمثل غروب الشمس في لحظة صفاء من السحب
+وخيوط الحبر السوداء التي تتمايل علي كتفك لحظة ابتسامتك لي
+اصبحت غارق في كل هذا ..
+لا اعلم كيف هذا حدث او لما حدث
+لكني بالفعل احببتك ❤️</p>
+    </section>
+
+    <!-- Standalone 3-Song Playlist -->
+    <section class="songs-section hidden-scene" id="songsSection">
+      <h2 class="songs-header">أغاني اخترتها ليكي 🎶</h2>
+
+      <div class="track-list" id="trackList">
+        <!-- Track 1 -->
+        <div class="track-item" data-index="0">
+          <div class="track-top">
+            <div class="track-info">
+              <span class="track-name">1. هبوسو (هجري عليه وأبوسه)</span>
+              <span class="track-artist">حكيم</span>
+            </div>
+            <button class="play-toggle" data-index="0" aria-label="تشغيل">▶</button>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" data-index="0"><div class="progress-fill"></div></div>
+            <span class="time-tag">0:00</span>
+          </div>
+        </div>
+
+        <!-- Track 2 -->
+        <div class="track-item" data-index="1">
+          <div class="track-top">
+            <div class="track-info">
+              <span class="track-name">2. أبيع الدنيا</span>
+              <span class="track-artist">بوسي</span>
+            </div>
+            <button class="play-toggle" data-index="1" aria-label="تشغيل">▶</button>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" data-index="1"><div class="progress-fill"></div></div>
+            <span class="time-tag">0:00</span>
+          </div>
+        </div>
+
+        <!-- Track 3 -->
+        <div class="track-item" data-index="2">
+          <div class="track-top">
+            <div class="track-info">
+              <span class="track-name">3. وغلاوتك</span>
+              <span class="track-artist">عمرو دياب</span>
+            </div>
+            <button class="play-toggle" data-index="2" aria-label="تشغيل">▶</button>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" data-index="2"><div class="progress-fill"></div></div>
+            <span class="time-tag">0:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dedication directly under the 3rd song -->
+      <div class="black-dress-note">
+        وهجري عليه وأبوسه... بمناسبة إنك آسرة قلبي بفستانك الأسود 🖤🌹
+      </div>
+    </section>
+
+  </main>
 
 <script>
 (() => {
-  const bgCanvas = document.getElementById('bgCanvas');
-  const bgCtx = bgCanvas.getContext('2d');
-  const roseCanvas = document.getElementById('roseCanvas');
-  const roseCtx = roseCanvas.getContext('2d');
-
-  const startOverlay = document.getElementById('startOverlay');
-  const startBtn = document.getElementById('startBtn');
-  const soundBtn = document.getElementById('soundBtn');
-  const soundIcon = document.getElementById('soundIcon');
-  const topQuote = document.getElementById('topQuote');
-  const bottomQuote = document.getElementById('bottomQuote');
-  const replayBtn = document.getElementById('replayBtn');
-
+  // --- Fireworks & Stars Canvas ---
+  const canvas = document.getElementById('fxCanvas');
+  const ctx = canvas.getContext('2d');
   let W = window.innerWidth;
   let H = window.innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -268,367 +646,311 @@
     W = window.innerWidth;
     H = window.innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    bgCanvas.width = W * dpr;
-    bgCanvas.height = H * dpr;
-    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    roseCanvas.width = W * dpr;
-    roseCanvas.height = H * dpr;
-    roseCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  window.addEventListener('resize', () => {
-    resize();
-    if (started) buildRoseTargets();
-  });
+  window.addEventListener('resize', resize);
   resize();
 
-  // --- Soft Ambient Romantic Piano Synth ---
-  let audioCtx = null;
-  let isMuted = false;
-  let musicInterval = null;
-
-  function initAudio() {
-    if (!audioCtx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioContext();
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-    startAmbientMelody();
-  }
-
-  function playNote(freq, duration = 2.4, volume = 0.08) {
-    if (!audioCtx || isMuted) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const osc2 = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-
-    osc.type = 'sine';
-    osc2.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    osc2.frequency.setValueAtTime(freq * 2, now);
-
-    const subGain = audioCtx.createGain();
-    subGain.gain.setValueAtTime(0.25, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.12);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(gain);
-    osc2.connect(subGain);
-    subGain.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    osc.start(now);
-    osc2.start(now);
-    osc.stop(now + duration + 0.05);
-    osc2.stop(now + duration + 0.05);
-  }
-
-  function startAmbientMelody() {
-    if (musicInterval) clearInterval(musicInterval);
-    const chords = [
-      [220.00, 261.63, 329.63, 440.00], // Am
-      [174.61, 220.00, 261.63, 349.23], // F
-      [261.63, 329.63, 392.00, 523.25], // C
-      [196.00, 246.94, 293.66, 392.00]  // G
-    ];
-    let step = 0;
-    musicInterval = setInterval(() => {
-      if (isMuted) return;
-      const chordIdx = Math.floor(step / 4) % chords.length;
-      const noteIdx = step % 4;
-      playNote(chords[chordIdx][noteIdx], 2.6, 0.065);
-      step++;
-    }, 650);
-  }
-
-  soundBtn.addEventListener('click', () => {
-    isMuted = !isMuted;
-    if (!audioCtx) initAudio();
-    soundIcon.innerHTML = isMuted
-      ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`
-      : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
-  });
-
-  // --- Background Stars & Fireworks ---
   const stars = Array.from({ length: 85 }, () => ({
     x: Math.random() * W,
     y: Math.random() * H,
-    r: Math.random() * 1.6 + 0.4,
-    alpha: Math.random(),
-    speed: Math.random() * 0.015 + 0.005
+    r: Math.random() * 1.5 + 0.4,
+    a: Math.random(),
+    s: Math.random() * 0.015 + 0.005
   }));
 
-  const fwParticles = [];
+  const sparks = [];
+  let isCelebrating = false;
 
-  function spawnFirework(x, y) {
+  function burst(x, y) {
     const colors = ['#fb7185', '#f43f5e', '#fde68a', '#fda4af', '#ffffff'];
     const color = colors[Math.floor(Math.random() * colors.length)];
-    const count = 34;
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-      const speed = Math.random() * 2.8 + 1.2;
-      fwParticles.push({
+    for (let i = 0; i < 32; i++) {
+      const ang = (Math.PI * 2 * i) / 32 + (Math.random() - 0.5) * 0.2;
+      const spd = Math.random() * 2.8 + 1.1;
+      sparks.push({
         x, y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
         alpha: 1,
         decay: Math.random() * 0.018 + 0.012,
         color,
-        size: Math.random() * 2 + 1
+        size: Math.random() * 2.1 + 1
       });
     }
   }
 
-  // --- Genuine Rose Mathematical Generator ---
-  let roseParticles = [];
-  let started = false;
-  let startTime = 0;
-
-  function buildRoseTargets() {
-    roseParticles = [];
-    const cx = W * 0.5;
-    const cy = H * 0.47;
-    const scale = Math.min(W, H) * 0.23;
-
-    const layers = 7;
-    for (let l = 0; l < layers; l++) {
-      const layerRatio = (l + 1) / layers;
-      const baseR = scale * (0.14 + 0.86 * Math.pow(layerRatio, 0.88));
-      const petalsInLayer = l < 2 ? 3 : 5;
-      const phaseOffset = l * 0.95;
-      const pointsCount = Math.floor(150 + l * 65);
-
-      for (let i = 0; i < pointsCount; i++) {
-        const t = (i / pointsCount) * Math.PI * 2;
-        const wave = Math.sin(petalsInLayer * t + phaseOffset);
-        const cup = Math.abs(Math.cos((petalsInLayer * t + phaseOffset) * 0.5));
-        const r = baseR * (0.76 + 0.24 * wave + 0.08 * cup);
-
-        const px = cx + r * Math.cos(t) * 1.04;
-        const py = cy + r * Math.sin(t) * 0.94 - (1 - layerRatio) * 8;
-
-        let color;
-        if (l < 2) {
-          color = 'rgba(159, 18, 57, 0.85)';
-        } else if (l < 5) {
-          color = 'rgba(225, 29, 72, 0.82)';
-        } else {
-          color = i % 3 === 0 ? 'rgba(253, 164, 175, 0.85)' : 'rgba(244, 63, 94, 0.82)';
-        }
-
-        roseParticles.push({
-          tx: px,
-          ty: py,
-          x: cx + (Math.random() - 0.5) * W * 0.9,
-          y: H + Math.random() * 120,
-          vx: 0,
-          vy: 0,
-          size: Math.random() * 2.4 + 1.4,
-          color,
-          delay: l * 220 + (i / pointsCount) * 450,
-          wobblePhase: Math.random() * Math.PI * 2,
-          wobbleAmp: Math.random() * 1.5 + 0.5
-        });
-      }
-    }
-
-    // Stem
-    const stemPoints = 110;
-    const stemTopY = cy + scale * 0.72;
-    const stemBottomY = Math.min(H - 95, cy + scale * 2.15);
-    for (let i = 0; i < stemPoints; i++) {
-      const p = i / stemPoints;
-      const sy = stemTopY + p * (stemBottomY - stemTopY);
-      const sx = cx + Math.sin(p * Math.PI * 0.9) * (scale * 0.14);
-      roseParticles.push({
-        tx: sx,
-        ty: sy,
-        x: cx + (Math.random() - 0.5) * 160,
-        y: H + 80,
-        vx: 0,
-        vy: 0,
-        size: Math.random() * 2.1 + 1.4,
-        color: 'rgba(16, 185, 129, 0.78)',
-        delay: 1400 + p * 700,
-        wobblePhase: Math.random() * Math.PI * 2,
-        wobbleAmp: 0.7
-      });
-    }
-
-    // Leaves
-    function addLeaf(anchorY, dir) {
-      const leafPts = 75;
-      const leafLen = scale * 0.58;
-      for (let i = 0; i < leafPts; i++) {
-        const u = (i / leafPts) * Math.PI * 2;
-        const lxLocal = (Math.cos(u) + 1) * 0.5 * leafLen;
-        const lyLocal = Math.sin(u) * (leafLen * 0.28) * Math.sin(u * 0.5 + 0.4);
-        const angle = dir * -0.45;
-        const rx = lxLocal * Math.cos(angle) - lyLocal * Math.sin(angle);
-        const ry = lxLocal * Math.sin(angle) + lyLocal * Math.cos(angle);
-
-        roseParticles.push({
-          tx: cx + dir * 6 + dir * rx,
-          ty: anchorY + ry,
-          x: cx + dir * 120,
-          y: H + 60,
-          vx: 0,
-          vy: 0,
-          size: Math.random() * 2 + 1.2,
-          color: 'rgba(52, 211, 153, 0.75)',
-          delay: 1750 + (i / leafPts) * 500,
-          wobblePhase: Math.random() * Math.PI * 2,
-          wobbleAmp: 0.8
-        });
-      }
-    }
-    const midStemY = stemTopY + (stemBottomY - stemTopY) * 0.42;
-    addLeaf(midStemY, 1);
-    addLeaf(midStemY + 18, -1);
-  }
-
-  function triggerSequence() {
-    started = true;
-    startTime = performance.now();
-    topQuote.classList.remove('visible');
-    bottomQuote.classList.remove('visible');
-    buildRoseTargets();
-
-    spawnFirework(W * 0.25, H * 0.25);
-    setTimeout(() => spawnFirework(W * 0.75, H * 0.28), 450);
-    setTimeout(() => topQuote.classList.add('visible'), 900);
-    setTimeout(() => {
-      bottomQuote.classList.add('visible');
-      spawnFirework(W * 0.5, H * 0.2);
-    }, 2600);
-  }
-
-  startBtn.addEventListener('click', () => {
-    startOverlay.classList.add('hidden');
-    initAudio();
-    triggerSequence();
-  });
-
-  replayBtn.addEventListener('click', () => {
-    triggerSequence();
-  });
-
-  const smokeWisps = [];
-  function updateSmoke(now) {
-    if (started && Math.random() < 0.22) {
-      const cx = W * 0.5 + (Math.random() - 0.5) * 90;
-      const cy = H * 0.45 + (Math.random() - 0.5) * 60;
-      smokeWisps.push({
-        x: cx,
-        y: cy,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: -Math.random() * 0.85 - 0.35,
-        r: Math.random() * 14 + 8,
-        alpha: 0.14,
-        grow: 0.18
-      });
-    }
-
-    for (let i = smokeWisps.length - 1; i >= 0; i--) {
-      const s = smokeWisps[i];
-      s.x += s.vx + Math.sin(now * 0.001 + i) * 0.2;
-      s.y += s.vy;
-      s.r += s.grow;
-      s.alpha -= 0.0012;
-      if (s.alpha <= 0) {
-        smokeWisps.splice(i, 1);
-        continue;
-      }
-      const grad = roseCtx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
-      grad.addColorStop(0, `rgba(253, 164, 175, ${s.alpha})`);
-      grad.addColorStop(1, 'rgba(225, 29, 72, 0)');
-      roseCtx.fillStyle = grad;
-      roseCtx.beginPath();
-      roseCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      roseCtx.fill();
-    }
-  }
-
-  function animate(now) {
-    bgCtx.fillStyle = 'rgba(7, 3, 8, 0.24)';
-    bgCtx.fillRect(0, 0, W, H);
-
+  function animateFx() {
+    ctx.clearRect(0, 0, W, H);
     for (const st of stars) {
-      st.alpha += st.speed;
-      const a = 0.25 + Math.abs(Math.sin(st.alpha)) * 0.75;
-      bgCtx.fillStyle = `rgba(255, 241, 242, ${a})`;
-      bgCtx.beginPath();
-      bgCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-      bgCtx.fill();
+      st.a += st.s;
+      ctx.fillStyle = `rgba(255, 241, 242, ${0.25 + Math.abs(Math.sin(st.a)) * 0.7})`;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    if (Math.random() < (started ? 0.018 : 0.03)) {
-      spawnFirework(
-        W * (0.15 + Math.random() * 0.7),
-        H * (0.12 + Math.random() * 0.35)
-      );
+    if (Math.random() < (isCelebrating ? 0.045 : 0.015)) {
+      burst(W * (0.15 + Math.random() * 0.7), H * (0.1 + Math.random() * 0.35));
     }
 
-    for (let i = fwParticles.length - 1; i >= 0; i--) {
-      const p = fwParticles[i];
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.035;
+      p.vy += 0.032;
       p.vx *= 0.985;
       p.vy *= 0.985;
       p.alpha -= p.decay;
       if (p.alpha <= 0) {
-        fwParticles.splice(i, 1);
+        sparks.splice(i, 1);
         continue;
       }
-      bgCtx.globalAlpha = p.alpha;
-      bgCtx.fillStyle = p.color;
-      bgCtx.beginPath();
-      bgCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      bgCtx.fill();
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
     }
-    bgCtx.globalAlpha = 1;
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(animateFx);
+  }
+  requestAnimationFrame(animateFx);
 
-    roseCtx.clearRect(0, 0, W, H);
-    updateSmoke(now);
+  // --- Audio Management ---
+  const bgOudAudio = document.getElementById('bgOudAudio');
+  const bgMusicBtn = document.getElementById('bgMusicBtn');
+  const bgMusicIcon = document.getElementById('bgMusicIcon');
+  const bgMusicLabel = document.getElementById('bgMusicLabel');
 
-    if (started) {
-      const elapsed = now - startTime;
-      roseCtx.globalCompositeOperation = 'lighter';
+  const trackPlayer = document.getElementById('trackPlayer');
+  const tracks = [
+    { file: 'hakim_haboso.m4a', title: 'هبوسو' },
+    { file: 'pousi_abia.m4a', title: 'أبيع الدنيا' },
+    { file: 'amr_ghalawtak.m4a', title: 'وغلاوتك' }
+  ];
 
-      for (let i = 0; i < roseParticles.length; i++) {
-        const pt = roseParticles[i];
-        if (elapsed < pt.delay) continue;
+  let bgShouldPlay = false;
+  let activeTrackIdx = -1;
 
-        const floatX = Math.cos(now * 0.0018 + pt.wobblePhase) * pt.wobbleAmp;
-        const floatY = Math.sin(now * 0.0018 + pt.wobblePhase) * pt.wobbleAmp;
-
-        const dx = (pt.tx + floatX) - pt.x;
-        const dy = (pt.ty + floatY) - pt.y;
-
-        pt.vx = pt.vx * 0.84 + dx * 0.045;
-        pt.vy = pt.vy * 0.84 + dy * 0.045;
-        pt.x += pt.vx;
-        pt.y += pt.vy;
-
-        roseCtx.fillStyle = pt.color;
-        roseCtx.beginPath();
-        roseCtx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-        roseCtx.fill();
-      }
-      roseCtx.globalCompositeOperation = 'source-over';
+  function updateBgButtonState(isPlaying) {
+    if (isPlaying) {
+      bgMusicBtn.classList.add('playing');
+      bgMusicIcon.textContent = '🔊';
+      bgMusicLabel.textContent = 'موسيقى الخلفية تعمل';
+    } else {
+      bgMusicBtn.classList.remove('playing');
+      bgMusicIcon.textContent = '🔇';
+      bgMusicLabel.textContent = 'تشغيل موسيقى الخلفية';
     }
-
-    requestAnimationFrame(animate);
   }
 
-  requestAnimationFrame(animate);
+  function startBgMusic() {
+    bgShouldPlay = true;
+    bgOudAudio.volume = 0.55;
+    bgOudAudio.play().then(() => {
+      updateBgButtonState(true);
+    }).catch(() => {
+      updateBgButtonState(false);
+    });
+  }
+
+  function pauseBgMusic() {
+    bgOudAudio.pause();
+    updateBgButtonState(false);
+  }
+
+  bgMusicBtn.addEventListener('click', () => {
+    if (!bgOudAudio.paused) {
+      bgShouldPlay = false;
+      pauseBgMusic();
+    } else {
+      if (!trackPlayer.paused) {
+        trackPlayer.pause();
+        resetTrackUI();
+        activeTrackIdx = -1;
+      }
+      startBgMusic();
+    }
+  });
+
+  // --- Standalone 3-Song Playlist Controls ---
+  const trackItems = document.querySelectorAll('.track-item');
+  const playButtons = document.querySelectorAll('.play-toggle');
+  const progressBars = document.querySelectorAll('.progress-bar');
+
+  function formatTime(sec) {
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+
+  function resetTrackUI() {
+    trackItems.forEach((item) => {
+      item.classList.remove('active');
+      item.querySelector('.play-toggle').textContent = '▶';
+    });
+  }
+
+  playButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.index);
+
+      if (activeTrackIdx === idx && !trackPlayer.paused) {
+        trackPlayer.pause();
+        btn.textContent = '▶';
+        if (bgShouldPlay) startBgMusic();
+        return;
+      }
+
+      if (!bgOudAudio.paused) {
+        bgOudAudio.pause();
+        updateBgButtonState(false);
+      }
+
+      if (activeTrackIdx !== idx) {
+        activeTrackIdx = idx;
+        trackPlayer.src = tracks[idx].file;
+      }
+
+      resetTrackUI();
+      trackItems[idx].classList.add('active');
+      btn.textContent = '⏸';
+      trackPlayer.play().catch(() => {});
+    });
+  });
+
+  trackPlayer.addEventListener('timeupdate', () => {
+    if (activeTrackIdx < 0) return;
+    const item = trackItems[activeTrackIdx];
+    const fill = item.querySelector('.progress-fill');
+    const timeTag = item.querySelector('.time-tag');
+    const pct = trackPlayer.duration ? (trackPlayer.currentTime / trackPlayer.duration) * 100 : 0;
+    fill.style.width = `${pct}%`;
+    timeTag.textContent = formatTime(trackPlayer.currentTime);
+  });
+
+  trackPlayer.addEventListener('ended', () => {
+    resetTrackUI();
+    activeTrackIdx = -1;
+    if (bgShouldPlay) startBgMusic();
+  });
+
+  progressBars.forEach((bar) => {
+    bar.addEventListener('click', (e) => {
+      const idx = Number(bar.dataset.index);
+      if (activeTrackIdx !== idx || !trackPlayer.duration) return;
+      const rect = bar.getBoundingClientRect();
+      const clickPos = rect.right - e.clientX;
+      const ratio = Math.max(0, Math.min(1, clickPos / rect.width));
+      trackPlayer.currentTime = ratio * trackPlayer.duration;
+    });
+  });
+
+  // --- Countdown & Scene Switching ---
+  const startOverlay = document.getElementById('startOverlay');
+  const startBtn = document.getElementById('startBtn');
+
+  const countdownScene = document.getElementById('countdownScene');
+  const celebHeader = document.getElementById('celebHeader');
+  const photosSection = document.getElementById('photosSection');
+  const letterSection = document.getElementById('letterSection');
+  const songsSection = document.getElementById('songsSection');
+
+  const btnTestMidnight = document.getElementById('btnTestMidnight');
+  const btnTest5s = document.getElementById('btnTest5s');
+  const btnBackCountdown = document.getElementById('btnBackCountdown');
+
+  const cdDays = document.getElementById('cdDays');
+  const cdHours = document.getElementById('cdHours');
+  const cdMins = document.getElementById('cdMins');
+  const cdSecs = document.getElementById('cdSecs');
+
+  // Target: Jan 1, 2027 00:00:00 Cairo Time (UTC+2)
+  const officialTarget = new Date('2027-01-01T00:00:00+02:00').getTime();
+  let targetTimestamp = officialTarget;
+
+  function showCelebrationScene() {
+    if (isCelebrating) return;
+    isCelebrating = true;
+
+    countdownScene.classList.add('hidden-scene');
+    celebHeader.classList.remove('hidden-scene');
+    photosSection.classList.remove('hidden-scene');
+    letterSection.classList.remove('hidden-scene');
+    songsSection.classList.remove('hidden-scene');
+    btnBackCountdown.classList.remove('hidden-scene');
+
+    burst(W * 0.25, H * 0.22);
+    setTimeout(() => burst(W * 0.75, H * 0.25), 350);
+    setTimeout(() => burst(W * 0.5, H * 0.18), 700);
+  }
+
+  function showCountdownScene() {
+    isCelebrating = false;
+    targetTimestamp = officialTarget;
+
+    countdownScene.classList.remove('hidden-scene');
+    celebHeader.classList.add('hidden-scene');
+    photosSection.classList.add('hidden-scene');
+    letterSection.classList.add('hidden-scene');
+    songsSection.classList.add('hidden-scene');
+    btnBackCountdown.classList.add('hidden-scene');
+  }
+
+  function updateClock() {
+    const now = Date.now();
+    const diff = targetTimestamp - now;
+
+    if (diff <= 0) {
+      cdDays.textContent = '00';
+      cdHours.textContent = '00';
+      cdMins.textContent = '00';
+      cdSecs.textContent = '00';
+      showCelebrationScene();
+      return;
+    }
+
+    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const m = Math.floor((diff / (1000 * 60)) % 60);
+    const s = Math.floor((diff / 1000) % 60);
+
+    cdDays.textContent = String(d).padStart(2, '0');
+    cdHours.textContent = String(h).padStart(2, '0');
+    cdMins.textContent = String(m).padStart(2, '0');
+    cdSecs.textContent = String(s).padStart(2, '0');
+  }
+
+  setInterval(updateClock, 250);
+  updateClock();
+
+  startBtn.addEventListener('click', () => {
+    startOverlay.classList.add('hidden');
+    startBgMusic();
+  });
+
+  btnTestMidnight.addEventListener('click', () => {
+    startOverlay.classList.add('hidden');
+    if (!bgShouldPlay && trackPlayer.paused) startBgMusic();
+    showCelebrationScene();
+  });
+
+  btnTest5s.addEventListener('click', () => {
+    startOverlay.classList.add('hidden');
+    if (!bgShouldPlay && trackPlayer.paused) startBgMusic();
+    showCountdownScene();
+    targetTimestamp = Date.now() + 5200;
+    updateClock();
+  });
+
+  btnBackCountdown.addEventListener('click', () => {
+    showCountdownScene();
+    updateClock();
+  });
 })();
 </script>
 </body>
