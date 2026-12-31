@@ -454,8 +454,8 @@
   </button>
 
   <!-- Audio Elements -->
-  <audio id="bgOudAudio" src="bg_oud.mp3" loop preload="auto"></audio>
-  <audio id="trackPlayer" preload="auto"></audio>
+  <audio id="bgOudAudio" src="bg_oud.mp3" loop preload="metadata"></audio>
+  <audio id="trackPlayer" preload="metadata"></audio>
 
   <main class="main-wrap">
 
@@ -500,11 +500,11 @@
         <div class="photo-caption">قمر ليلتنا 🌕</div>
       </div>
       <div class="photo-card">
-        <img src="us.jpg" alt="صورتنا" onerror="this.parentElement.style.background='radial-gradient(circle, #881337, #1f0710)'">
+        <img loading="lazy" decoding="async" src="us.jpg" alt="صورتنا" onerror="this.parentElement.style.background='radial-gradient(circle, #881337, #1f0710)'">
         <div class="photo-caption">أجمل صدفة جمعتنا ❤️</div>
       </div>
       <div class="photo-card">
-        <img src="stitch.jpg" alt="ستيتش والورد" onerror="this.parentElement.style.background='radial-gradient(circle, #1e3a8a, #090d16)'">
+        <img loading="lazy" decoding="async" src="stitch.jpg" alt="ستيتش والورد" onerror="this.parentElement.style.background='radial-gradient(circle, #1e3a8a, #090d16)'">
         <div class="photo-caption">وردك وستيتش 🌹🧸</div>
       </div>
     </section>
