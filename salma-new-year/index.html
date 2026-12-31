@@ -1311,7 +1311,7 @@
        2. توقيت القاهرة الدقيق (Africa/Cairo) والعد التنازلي
        ===================================================================== */
     function getCairoMidnight2027UTC() {
-      let guess = Date.UTC(2027, 0, 1, 0, 0, 0) - (2 * 3600 * 1000);
+      let guess = Date.UTC(2020, 0, 1, 0, 0, 0) - (2 * 3600 * 1000);
       for (let i = 0; i < 3; i++) {
         const fmt = new Intl.DateTimeFormat('en-US', {
           timeZone: 'Africa/Cairo',
@@ -1329,7 +1329,7 @@
         }
         if (p.hour === 24) p.hour = 0;
         const asUTC = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
-        const wantedUTC = Date.UTC(2027, 0, 1, 0, 0, 0);
+        const wantedUTC = Date.UTC(2020, 0, 1, 0, 0, 0);
         guess += (wantedUTC - asUTC);
       }
       return guess;
