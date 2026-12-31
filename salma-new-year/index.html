@@ -34,46 +34,6 @@
     pointer-events: none;
   }
 
-  /* Test Control Bar */
-  .test-bar {
-    position: fixed;
-    top: 12px;
-    right: 12px;
-    z-index: 50;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    background: rgba(15, 7, 16, 0.78);
-    border: 1px solid rgba(253, 230, 138, 0.3);
-    padding: 6px 10px;
-    border-radius: 999px;
-    backdrop-filter: blur(10px);
-  }
-
-  .test-btn {
-    background: rgba(244, 63, 94, 0.22);
-    border: 1px solid rgba(251, 113, 133, 0.45);
-    color: #ffe4e6;
-    font-family: 'Cairo', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 5px 12px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: all 0.25s ease;
-  }
-
-  .test-btn:hover {
-    background: rgba(244, 63, 94, 0.45);
-    transform: translateY(-1px);
-  }
-
-  .test-btn.secondary {
-    background: rgba(251, 191, 36, 0.16);
-    border-color: rgba(253, 230, 138, 0.4);
-    color: #fde68a;
-  }
-
   /* Independent Background Music Button */
   #bgMusicBtn {
     position: fixed;
@@ -493,13 +453,6 @@
     <span id="bgMusicLabel">موسيقى الخلفية</span>
   </button>
 
-  <!-- Live Preview / Test Bar -->
-  <div class="test-bar">
-    <button class="test-btn" id="btnTestMidnight">تجربة مشهد الساعة 12 الآن ✨</button>
-    <button class="test-btn secondary" id="btnTest5s">⏱️ عد 5 ثواني</button>
-    <button class="test-btn secondary hidden-scene" id="btnBackCountdown">العودة للعد التنازلي</button>
-  </div>
-
   <!-- Audio Elements -->
   <audio id="bgOudAudio" src="bg_oud.mp3" loop preload="auto"></audio>
   <audio id="trackPlayer" preload="auto"></audio>
@@ -860,10 +813,6 @@
   const letterSection = document.getElementById('letterSection');
   const songsSection = document.getElementById('songsSection');
 
-  const btnTestMidnight = document.getElementById('btnTestMidnight');
-  const btnTest5s = document.getElementById('btnTest5s');
-  const btnBackCountdown = document.getElementById('btnBackCountdown');
-
   const cdDays = document.getElementById('cdDays');
   const cdHours = document.getElementById('cdHours');
   const cdMins = document.getElementById('cdMins');
@@ -882,7 +831,6 @@
     photosSection.classList.remove('hidden-scene');
     letterSection.classList.remove('hidden-scene');
     songsSection.classList.remove('hidden-scene');
-    btnBackCountdown.classList.remove('hidden-scene');
 
     burst(W * 0.25, H * 0.22);
     setTimeout(() => burst(W * 0.75, H * 0.25), 350);
@@ -898,7 +846,6 @@
     photosSection.classList.add('hidden-scene');
     letterSection.classList.add('hidden-scene');
     songsSection.classList.add('hidden-scene');
-    btnBackCountdown.classList.add('hidden-scene');
   }
 
   function updateClock() {
@@ -931,25 +878,6 @@
   startBtn.addEventListener('click', () => {
     startOverlay.classList.add('hidden');
     startBgMusic();
-  });
-
-  btnTestMidnight.addEventListener('click', () => {
-    startOverlay.classList.add('hidden');
-    if (!bgShouldPlay && trackPlayer.paused) startBgMusic();
-    showCelebrationScene();
-  });
-
-  btnTest5s.addEventListener('click', () => {
-    startOverlay.classList.add('hidden');
-    if (!bgShouldPlay && trackPlayer.paused) startBgMusic();
-    showCountdownScene();
-    targetTimestamp = Date.now() + 5200;
-    updateClock();
-  });
-
-  btnBackCountdown.addEventListener('click', () => {
-    showCountdownScene();
-    updateClock();
   });
 })();
 </script>
