@@ -1,635 +1,626 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>رَسَمْتُكِ يَا حَبِيبَتِي فِي خَيَالِي</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
-<style>
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>رسمتكِ في خيالي ✨</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap');
 
-  body, html {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: radial-gradient(circle at center, #140710 0%, #050205 100%);
-    font-family: 'Amiri', serif;
-    color: #fff;
-    user-select: none;
-  }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-  canvas {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
+        body {
+            background-color: #030305;
+            color: #ffffff;
+            font-family: 'Cairo', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
 
-  #bgCanvas { z-index: 1; }
-  #roseCanvas { z-index: 2; }
+        /* شاشة البدء */
+        #welcome-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #140f24 0%, #020204 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 1.5s ease;
+            text-align: center;
+            padding: 20px;
+        }
 
-  /* Start Overlay */
-  #startOverlay {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    background: radial-gradient(circle at center, rgba(25, 8, 18, 0.92) 0%, rgba(5, 2, 5, 0.98) 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 24px;
-    transition: opacity 1.2s ease, visibility 1.2s ease;
-  }
+        .gift-box {
+            width: 110px;
+            height: 110px;
+            cursor: pointer;
+            animation: pulse 2s infinite;
+        }
 
-  #startOverlay.hidden {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
+        .gift-box svg {
+            width: 100%;
+            height: 100%;
+            fill: #ff3b75;
+            filter: drop-shadow(0 0 20px rgba(255, 59, 117, 0.7));
+        }
 
-  .glow-btn {
-    position: relative;
-    background: linear-gradient(135deg, rgba(225, 29, 72, 0.25), rgba(159, 18, 57, 0.45));
-    border: 1px solid rgba(251, 113, 133, 0.5);
-    color: #ffe4e6;
-    font-family: 'Aref Ruqaa', serif;
-    font-size: clamp(1.4rem, 4vw, 1.9rem);
-    padding: 16px 42px;
-    border-radius: 50px;
-    cursor: pointer;
-    box-shadow: 0 0 30px rgba(225, 29, 72, 0.35), inset 0 0 15px rgba(255, 228, 230, 0.15);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    animation: pulseBtn 2.5s infinite ease-in-out;
-  }
+        .btn-start {
+            margin-top: 28px;
+            padding: 14px 40px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(45deg, #ff3b75, #9c27b0);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(255, 59, 117, 0.6);
+            transition: all 0.3s ease;
+            font-family: 'Cairo', sans-serif;
+        }
 
-  .glow-btn:hover, .glow-btn:active {
-    transform: scale(1.05);
-    box-shadow: 0 0 45px rgba(244, 63, 94, 0.65), inset 0 0 20px rgba(255, 228, 230, 0.3);
-  }
+        .btn-start:hover {
+            transform: scale(1.05);
+        }
 
-  @keyframes pulseBtn {
-    0%, 100% { box-shadow: 0 0 25px rgba(225, 29, 72, 0.35); }
-    50% { box-shadow: 0 0 45px rgba(244, 63, 94, 0.65); }
-  }
+        /* مسرح العرض */
+        #experience-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
 
-  .hint-text {
-    margin-top: 16px;
-    font-size: 1rem;
-    color: rgba(253, 164, 175, 0.7);
-    letter-spacing: 0.5px;
-  }
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
 
-  /* Sound Toggle Button */
-  #soundBtn {
-    position: fixed;
-    top: 20px;
-    left: 20px;
-    z-index: 15;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(251, 191, 36, 0.45);
-    color: #fde68a;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    backdrop-filter: blur(6px);
-    transition: all 0.3s ease;
-  }
+        /* نافذة الكود (أسلوب الفيديو الأصلي) */
+        #code-window {
+            position: absolute;
+            bottom: 20px;
+            left: 16px;
+            right: 16px;
+            height: 155px;
+            background: rgba(5, 5, 8, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 12px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.65rem;
+            color: #4af626;
+            overflow: hidden;
+            z-index: 5;
+            backdrop-filter: blur(8px);
+            direction: ltr;
+            text-align: left;
+            transition: opacity 1.5s ease, transform 1.5s ease;
+        }
 
-  #soundBtn:hover {
-    background: rgba(251, 191, 36, 0.15);
-    transform: scale(1.08);
-  }
+        .code-line {
+            white-space: pre;
+            margin-bottom: 2px;
+            opacity: 0.9;
+        }
 
-  /* Poetry & Message Overlay */
-  #messageLayer {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    pointer-events: none;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    padding: 68px 20px 44px;
-    text-align: center;
-  }
+        /* حاوية الصورة بالدخان */
+        #photo-reveal-container {
+            position: absolute;
+            top: 46%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.92);
+            width: 84%;
+            max-width: 355px;
+            aspect-ratio: 9/16;
+            z-index: 4;
+            opacity: 0;
+            transition: all 3.5s cubic-bezier(0.19, 1, 0.22, 1);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 0 60px rgba(255, 59, 117, 0.35);
+            border: 1.5px solid rgba(255, 105, 180, 0.3);
+            pointer-events: none;
+        }
 
-  .top-quote {
-    opacity: 0;
-    transform: translateY(-15px);
-    transition: opacity 2s ease, transform 2s ease;
-  }
+        #photo-reveal-container.active {
+            opacity: 1;
+            transform: translate(-50%, -52%) scale(1);
+            pointer-events: auto;
+        }
 
-  .top-quote.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
+        .reveal-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
 
-  .main-title {
-    font-family: 'Aref Ruqaa', serif;
-    font-size: clamp(1.7rem, 5.5vw, 2.8rem);
-    color: #ffe4e6;
-    text-shadow: 0 0 18px rgba(244, 63, 94, 0.85), 0 0 35px rgba(225, 29, 72, 0.5);
-    line-height: 1.5;
-    margin-bottom: 10px;
-  }
+        .smoke-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(0deg, rgba(3, 3, 5, 0.85) 0%, transparent 25%, transparent 75%, rgba(3, 3, 5, 0.4) 100%);
+            z-index: 2;
+        }
 
-  .sub-verse {
-    font-family: 'Amiri', serif;
-    font-size: clamp(1.1rem, 3.6vw, 1.5rem);
-    color: #fecdd3;
-    text-shadow: 0 0 12px rgba(251, 113, 133, 0.6);
-    opacity: 0.92;
-  }
+        /* كلمات الأغنية */
+        #lyrics-container {
+            position: absolute;
+            top: 5%;
+            left: 12px;
+            right: 12px;
+            text-align: center;
+            z-index: 6;
+            pointer-events: none;
+        }
 
-  .bottom-quote {
-    opacity: 0;
-    transform: translateY(15px);
-    transition: opacity 2.2s ease, transform 2.2s ease;
-    max-width: 540px;
-  }
+        .lyric-line {
+            font-family: 'Amiri', serif;
+            font-size: 1.5rem;
+            color: #ffd700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.9), 0 0 30px rgba(255, 105, 180, 0.7);
+            opacity: 0;
+            transform: translateY(12px);
+            transition: all 1s ease;
+        }
 
-  .bottom-quote.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
+        .lyric-line.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
 
-  .year-badge {
-    display: inline-block;
-    font-family: 'Amiri', serif;
-    font-size: 1.05rem;
-    color: #fde68a;
-    border: 1px solid rgba(253, 230, 138, 0.35);
-    background: rgba(251, 191, 36, 0.08);
-    padding: 4px 18px;
-    border-radius: 30px;
-    margin-bottom: 10px;
-    box-shadow: 0 0 15px rgba(251, 191, 36, 0.2);
-  }
+        /* رسالة الحب */
+        #love-note {
+            position: absolute;
+            bottom: 22px;
+            left: 16px;
+            right: 16px;
+            text-align: center;
+            z-index: 10;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 2s ease 1.5s;
+            background: rgba(10, 8, 16, 0.85);
+            padding: 14px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 59, 117, 0.4);
+            backdrop-filter: blur(10px);
+        }
 
-  .closing-line {
-    font-family: 'Amiri', serif;
-    font-size: clamp(1.15rem, 3.8vw, 1.55rem);
-    color: #fff1f2;
-    text-shadow: 0 0 14px rgba(225, 29, 72, 0.7);
-    line-height: 1.6;
-  }
+        #love-note.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
 
-  #replayBtn {
-    pointer-events: auto;
-    margin-top: 14px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(253, 164, 175, 0.35);
-    color: #fecdd3;
-    font-family: 'Amiri', serif;
-    font-size: 0.95rem;
-    padding: 6px 20px;
-    border-radius: 25px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-  }
+        #love-note h2 {
+            font-size: 1.2rem;
+            color: #ff4b82;
+            margin-bottom: 4px;
+        }
 
-  #replayBtn:hover {
-    background: rgba(244, 63, 94, 0.25);
-    color: #fff;
-  }
-</style>
+        #love-note p {
+            font-size: 0.9rem;
+            color: #e6dff5;
+        }
+
+        #sound-toggle {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 50;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+    </style>
 </head>
 <body>
 
-  <!-- Start Screen -->
-  <div id="startOverlay">
-    <button class="glow-btn" id="startBtn">افتحي هديتك ✨</button>
-    <div class="hint-text">ارفع الصوت واستمتع باللحظة</div>
-  </div>
+    <button id="sound-toggle" onclick="toggleMute()">🔊</button>
 
-  <!-- Sound Toggle -->
-  <button id="soundBtn" title="تشغيل / كتم الصوت" aria-label="Sound Toggle">
-    <svg id="soundIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-    </svg>
-  </button>
-
-  <!-- Canvases -->
-  <canvas id="bgCanvas"></canvas>
-  <canvas id="roseCanvas"></canvas>
-
-  <!-- Text Layer -->
-  <div id="messageLayer">
-    <div class="top-quote" id="topQuote">
-      <div class="main-title">رَسَمْتُكِ يَا حَبِيبَتِي فِي خَيَالِي...</div>
-      <div class="sub-verse">فَأَزْهَرَتِ الدُّنْيَا وَرْداً وَنُوراً فِي عَيْنَيَّ</div>
+    <div id="welcome-screen">
+        <div class="gift-box" onclick="startExperience()">
+            <svg viewBox="0 0 24 24">
+                <path d="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z"/>
+            </svg>
+        </div>
+        <h2 style="color: #fff; margin-top: 20px; font-weight: 600;">مفاجأة ليكي ✨</h2>
+        <button class="btn-start" onclick="startExperience()">افتحي الهدية</button>
     </div>
 
-    <div class="bottom-quote" id="bottomQuote">
-      <div class="year-badge">✨ 2027 ✨</div>
-      <div class="closing-line">كُلُّ عَامٍ وَأَنْتِ أَجْمَلُ حِكَايَةٍ تَبْدَأُ بِهَا سَنَتِي</div>
-      <button id="replayBtn">إعادة رسم الوردة 🌹</button>
+    <div id="experience-container">
+        <canvas id="particleCanvas"></canvas>
+
+        <div id="lyrics-container">
+            <div id="lyric-text" class="lyric-line">رَسَمْتُكِ يَا حَبِيبَتِي فِي خَيَالِي...</div>
+        </div>
+
+        <div id="photo-reveal-container">
+            <img class="reveal-image" src="smoke_art.jpg" alt="رسمتك في خيالي">
+            <div class="smoke-overlay"></div>
+        </div>
+
+        <div id="code-window">
+            <div id="code-content"></div>
+        </div>
+
+        <div id="love-note">
+            <h2>رسمتكِ في خيالي... ولم أرسم سواكِ ❤️</h2>
+            <p>كل وردة في الدنيا بتبان أجمل لما تلمس إيديكي.. ربنا يحفظ ضحكتك دايماً.</p>
+        </div>
     </div>
-  </div>
 
-<script>
-(() => {
-  const bgCanvas = document.getElementById('bgCanvas');
-  const bgCtx = bgCanvas.getContext('2d');
-  const roseCanvas = document.getElementById('roseCanvas');
-  const roseCtx = roseCanvas.getContext('2d');
+    <audio id="bg-music" src="song.m4a" preload="auto" loop></audio>
 
-  const startOverlay = document.getElementById('startOverlay');
-  const startBtn = document.getElementById('startBtn');
-  const soundBtn = document.getElementById('soundBtn');
-  const soundIcon = document.getElementById('soundIcon');
-  const topQuote = document.getElementById('topQuote');
-  const bottomQuote = document.getElementById('bottomQuote');
-  const replayBtn = document.getElementById('replayBtn');
+    <script>
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        const bgMusic = document.getElementById('bg-music');
+        const soundToggle = document.getElementById('sound-toggle');
 
-  let W = window.innerWidth;
-  let H = window.innerHeight;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
 
-  function resize() {
-    W = window.innerWidth;
-    H = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
 
-    bgCanvas.width = W * dpr;
-    bgCanvas.height = H * dpr;
-    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    roseCanvas.width = W * dpr;
-    roseCanvas.height = H * dpr;
-    roseCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  window.addEventListener('resize', () => {
-    resize();
-    if (started) buildRoseTargets();
-  });
-  resize();
-
-  // --- Soft Ambient Romantic Piano Synth ---
-  let audioCtx = null;
-  let isMuted = false;
-  let musicInterval = null;
-
-  function initAudio() {
-    if (!audioCtx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioContext();
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-    startAmbientMelody();
-  }
-
-  function playNote(freq, duration = 2.4, volume = 0.08) {
-    if (!audioCtx || isMuted) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const osc2 = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-
-    osc.type = 'sine';
-    osc2.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    osc2.frequency.setValueAtTime(freq * 2, now);
-
-    const subGain = audioCtx.createGain();
-    subGain.gain.setValueAtTime(0.25, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.12);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(gain);
-    osc2.connect(subGain);
-    subGain.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    osc.start(now);
-    osc2.start(now);
-    osc.stop(now + duration + 0.05);
-    osc2.stop(now + duration + 0.05);
-  }
-
-  function startAmbientMelody() {
-    if (musicInterval) clearInterval(musicInterval);
-    const chords = [
-      [220.00, 261.63, 329.63, 440.00], // Am
-      [174.61, 220.00, 261.63, 349.23], // F
-      [261.63, 329.63, 392.00, 523.25], // C
-      [196.00, 246.94, 293.66, 392.00]  // G
-    ];
-    let step = 0;
-    musicInterval = setInterval(() => {
-      if (isMuted) return;
-      const chordIdx = Math.floor(step / 4) % chords.length;
-      const noteIdx = step % 4;
-      playNote(chords[chordIdx][noteIdx], 2.6, 0.065);
-      step++;
-    }, 650);
-  }
-
-  soundBtn.addEventListener('click', () => {
-    isMuted = !isMuted;
-    if (!audioCtx) initAudio();
-    soundIcon.innerHTML = isMuted
-      ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`
-      : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
-  });
-
-  // --- Background Stars & Fireworks ---
-  const stars = Array.from({ length: 85 }, () => ({
-    x: Math.random() * W,
-    y: Math.random() * H,
-    r: Math.random() * 1.6 + 0.4,
-    alpha: Math.random(),
-    speed: Math.random() * 0.015 + 0.005
-  }));
-
-  const fwParticles = [];
-
-  function spawnFirework(x, y) {
-    const colors = ['#fb7185', '#f43f5e', '#fde68a', '#fda4af', '#ffffff'];
-    const color = colors[Math.floor(Math.random() * colors.length)];
-    const count = 34;
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-      const speed = Math.random() * 2.8 + 1.2;
-      fwParticles.push({
-        x, y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        alpha: 1,
-        decay: Math.random() * 0.018 + 0.012,
-        color,
-        size: Math.random() * 2 + 1
-      });
-    }
-  }
-
-  // --- Genuine Rose Mathematical Generator ---
-  let roseParticles = [];
-  let started = false;
-  let startTime = 0;
-
-  function buildRoseTargets() {
-    roseParticles = [];
-    const cx = W * 0.5;
-    const cy = H * 0.47;
-    const scale = Math.min(W, H) * 0.23;
-
-    const layers = 7;
-    for (let l = 0; l < layers; l++) {
-      const layerRatio = (l + 1) / layers;
-      const baseR = scale * (0.14 + 0.86 * Math.pow(layerRatio, 0.88));
-      const petalsInLayer = l < 2 ? 3 : 5;
-      const phaseOffset = l * 0.95;
-      const pointsCount = Math.floor(150 + l * 65);
-
-      for (let i = 0; i < pointsCount; i++) {
-        const t = (i / pointsCount) * Math.PI * 2;
-        const wave = Math.sin(petalsInLayer * t + phaseOffset);
-        const cup = Math.abs(Math.cos((petalsInLayer * t + phaseOffset) * 0.5));
-        const r = baseR * (0.76 + 0.24 * wave + 0.08 * cup);
-
-        const px = cx + r * Math.cos(t) * 1.04;
-        const py = cy + r * Math.sin(t) * 0.94 - (1 - layerRatio) * 8;
-
-        let color;
-        if (l < 2) {
-          color = 'rgba(159, 18, 57, 0.85)';
-        } else if (l < 5) {
-          color = 'rgba(225, 29, 72, 0.82)';
-        } else {
-          color = i % 3 === 0 ? 'rgba(253, 164, 175, 0.85)' : 'rgba(244, 63, 94, 0.82)';
+        function toggleMute() {
+            bgMusic.muted = !bgMusic.muted;
+            soundToggle.textContent = bgMusic.muted ? '🔇' : '🔊';
         }
 
-        roseParticles.push({
-          tx: px,
-          ty: py,
-          x: cx + (Math.random() - 0.5) * W * 0.9,
-          y: H + Math.random() * 120,
-          vx: 0,
-          vy: 0,
-          size: Math.random() * 2.4 + 1.4,
-          color,
-          delay: l * 220 + (i / pointsCount) * 450,
-          wobblePhase: Math.random() * Math.PI * 2,
-          wobbleAmp: Math.random() * 1.5 + 0.5
-        });
-      }
-    }
+        const pythonCodeLines = [
+            "# 3D Procedural Bouquet & Smoke Engine",
+            "import numpy as np",
+            "import math",
+            "",
+            "def render_3d_rose(cx, cy, radius, petals=18):",
+            "    for t in np.linspace(0, 2*np.pi, 350):",
+            "        r = radius * (1 - 0.35 * np.sin(5 * t))",
+            "        x, y = cx + r * np.cos(t), cy + r * np.sin(t)",
+            "        emit_ascii_pixel(x, y, shade=compute_lighting(t))",
+            "",
+            "def render_lily_flower(cx, cy, scale):",
+            "    for petal in range(6):",
+            "        angle = petal * (np.pi / 3)",
+            "        draw_curved_petal(cx, cy, angle, scale, color='PINK_WHITE')",
+            "",
+            "def render_wrapping_paper(cx, cy):",
+            "    draw_cone_mesh(cx, cy, folds=14, ribbon_bow=True)",
+            "",
+            "def animate_blue_butterfly(t):",
+            "    bx = cx + 85 + np.sin(t*3) * 15",
+            "    by = cy - 95 + np.cos(t*4) * 12",
+            "    draw_glowing_wings(bx, by, flap=np.sin(t*18))",
+            "",
+            "morph_particles_to_smoke(target='smoke_art.jpg')",
+            "print('Rendering complete...')"
+        ];
 
-    // Stem
-    const stemPoints = 110;
-    const stemTopY = cy + scale * 0.72;
-    const stemBottomY = Math.min(H - 95, cy + scale * 2.15);
-    for (let i = 0; i < stemPoints; i++) {
-      const p = i / stemPoints;
-      const sy = stemTopY + p * (stemBottomY - stemTopY);
-      const sx = cx + Math.sin(p * Math.PI * 0.9) * (scale * 0.14);
-      roseParticles.push({
-        tx: sx,
-        ty: sy,
-        x: cx + (Math.random() - 0.5) * 160,
-        y: H + 80,
-        vx: 0,
-        vy: 0,
-        size: Math.random() * 2.1 + 1.4,
-        color: 'rgba(16, 185, 129, 0.78)',
-        delay: 1400 + p * 700,
-        wobblePhase: Math.random() * Math.PI * 2,
-        wobbleAmp: 0.7
-      });
-    }
+        let codeIndex = 0, charIndex = 0;
+        const codeContent = document.getElementById('code-content');
 
-    // Leaves
-    function addLeaf(anchorY, dir) {
-      const leafPts = 75;
-      const leafLen = scale * 0.58;
-      for (let i = 0; i < leafPts; i++) {
-        const u = (i / leafPts) * Math.PI * 2;
-        const lxLocal = (Math.cos(u) + 1) * 0.5 * leafLen;
-        const lyLocal = Math.sin(u) * (leafLen * 0.28) * Math.sin(u * 0.5 + 0.4);
-        const angle = dir * -0.45;
-        const rx = lxLocal * Math.cos(angle) - lyLocal * Math.sin(angle);
-        const ry = lxLocal * Math.sin(angle) + lyLocal * Math.cos(angle);
+        function typeCode() {
+            if (codeIndex < pythonCodeLines.length) {
+                const line = pythonCodeLines[codeIndex];
+                if (charIndex === 0) {
+                    const div = document.createElement('div');
+                    div.className = 'code-line';
+                    div.id = `line-${codeIndex}`;
+                    codeContent.appendChild(div);
+                }
+                const div = document.getElementById(`line-${codeIndex}`);
+                div.textContent += line[charIndex] || '';
+                charIndex++;
+                if (charIndex >= line.length) {
+                    codeIndex++;
+                    charIndex = 0;
+                    codeContent.scrollTop = codeContent.scrollHeight;
+                }
+                setTimeout(typeCode, 20);
+            }
+        }
 
-        roseParticles.push({
-          tx: cx + dir * 6 + dir * rx,
-          ty: anchorY + ry,
-          x: cx + dir * 120,
-          y: H + 60,
-          vx: 0,
-          vy: 0,
-          size: Math.random() * 2 + 1.2,
-          color: 'rgba(52, 211, 153, 0.75)',
-          delay: 1750 + (i / leafPts) * 500,
-          wobblePhase: Math.random() * Math.PI * 2,
-          wobbleAmp: 0.8
-        });
-      }
-    }
-    const midStemY = stemTopY + (stemBottomY - stemTopY) * 0.42;
-    addLeaf(midStemY, 1);
-    addLeaf(midStemY + 18, -1);
-  }
+        // نظام النقط ثلاثي الأبعاد لبناء بوكيه الورد الحقيقي
+        class BouquetPoint {
+            constructor(x, y, color, size, delay, type = 'flower') {
+                this.targetX = x;
+                this.targetY = y;
+                this.x = width / 2 + (Math.random() - 0.5) * 40;
+                this.y = height * 0.65;
+                this.color = color;
+                this.size = size;
+                this.delay = delay;
+                this.type = type;
+                this.alpha = 0;
+                this.angle = Math.random() * Math.PI * 2;
+                this.smokeVx = (Math.random() - 0.5) * 1.5;
+                this.smokeVy = -Math.random() * 1.8 - 0.4;
+                this.drawX = this.x;
+                this.drawY = this.y;
+            }
 
-  function triggerSequence() {
-    started = true;
-    startTime = performance.now();
-    topQuote.classList.remove('visible');
-    bottomQuote.classList.remove('visible');
-    buildRoseTargets();
+            update(elapsed, morphing, time) {
+                if (elapsed < this.delay) return;
 
-    spawnFirework(W * 0.25, H * 0.25);
-    setTimeout(() => spawnFirework(W * 0.75, H * 0.28), 450);
-    setTimeout(() => topQuote.classList.add('visible'), 900);
-    setTimeout(() => {
-      bottomQuote.classList.add('visible');
-      spawnFirework(W * 0.5, H * 0.2);
-    }, 2600);
-  }
+                if (!morphing) {
+                    this.x += (this.targetX - this.x) * 0.08;
+                    this.y += (this.targetY - this.y) * 0.08;
+                    if (this.alpha < 0.95) this.alpha += 0.04;
 
-  startBtn.addEventListener('click', () => {
-    startOverlay.classList.add('hidden');
-    initAudio();
-    triggerSequence();
-  });
+                    this.drawX = this.x + Math.sin(time * 2 + this.angle) * 1.2;
+                    this.drawY = this.y + Math.cos(time * 2 + this.angle) * 1.2;
+                } else {
+                    this.angle += 0.06;
+                    this.x += Math.sin(this.angle) * 2.2 + this.smokeVx;
+                    this.y += this.smokeVy;
+                    this.size += 0.04;
+                    this.alpha -= 0.008;
+                    this.drawX = this.x;
+                    this.drawY = this.y;
+                }
+            }
 
-  replayBtn.addEventListener('click', () => {
-    triggerSequence();
-  });
+            draw() {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.drawX, this.drawY, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
 
-  const smokeWisps = [];
-  function updateSmoke(now) {
-    if (started && Math.random() < 0.22) {
-      const cx = W * 0.5 + (Math.random() - 0.5) * 90;
-      const cy = H * 0.45 + (Math.random() - 0.5) * 60;
-      smokeWisps.push({
-        x: cx,
-        y: cy,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: -Math.random() * 0.85 - 0.35,
-        r: Math.random() * 14 + 8,
-        alpha: 0.14,
-        grow: 0.18
-      });
-    }
+        let points = [];
+        let morphing = false;
+        let startTime = 0;
 
-    for (let i = smokeWisps.length - 1; i >= 0; i--) {
-      const s = smokeWisps[i];
-      s.x += s.vx + Math.sin(now * 0.001 + i) * 0.2;
-      s.y += s.vy;
-      s.r += s.grow;
-      s.alpha -= 0.0012;
-      if (s.alpha <= 0) {
-        smokeWisps.splice(i, 1);
-        continue;
-      }
-      const grad = roseCtx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
-      grad.addColorStop(0, `rgba(253, 164, 175, ${s.alpha})`);
-      grad.addColorStop(1, 'rgba(225, 29, 72, 0)');
-      roseCtx.fillStyle = grad;
-      roseCtx.beginPath();
-      roseCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      roseCtx.fill();
-    }
-  }
+        function buildDetailedBouquet() {
+            points = [];
+            const cx = width / 2;
+            const cy = height * 0.41;
+            const scale = Math.min(width, 420) / 380;
 
-  function animate(now) {
-    bgCtx.fillStyle = 'rgba(7, 3, 8, 0.24)';
-    bgCtx.fillRect(0, 0, W, H);
+            // 1. رسم لفافة البوكيه المخروطية
+            for (let row = 0; row < 48; row++) {
+                const progress = row / 48;
+                const y = cy + (progress * 145 - 15) * scale;
+                const halfWidth = (115 * (1 - progress * 0.86) + 8) * scale;
+                const cols = Math.floor(halfWidth * 0.75);
 
-    for (const st of stars) {
-      st.alpha += st.speed;
-      const a = 0.25 + Math.abs(Math.sin(st.alpha)) * 0.75;
-      bgCtx.fillStyle = `rgba(255, 241, 242, ${a})`;
-      bgCtx.beginPath();
-      bgCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-      bgCtx.fill();
-    }
+                for (let c = -cols; c <= cols; c++) {
+                    const ratio = cols === 0 ? 0 : c / cols;
+                    const x = cx + ratio * halfWidth;
+                    const fold = Math.sin(ratio * 14 + progress * 3) * 0.5 + 0.5;
+                    const lightness = 42 + fold * 28 - progress * 10;
+                    const color = `hsl(338, 65%, ${lightness}%)`;
+                    points.push(new BouquetPoint(x, y, color, 1.35 * scale, row * 25, 'wrap'));
+                }
+            }
 
-    if (Math.random() < (started ? 0.018 : 0.03)) {
-      spawnFirework(
-        W * (0.15 + Math.random() * 0.7),
-        H * (0.12 + Math.random() * 0.35)
-      );
-    }
+            // 2. رسم القاعدة السفلية للورق تحت الفيونكة
+            for (let row = 0; row < 16; row++) {
+                const p = row / 16;
+                const y = cy + (130 + p * 35) * scale;
+                const halfW = (14 + p * 26) * scale;
+                for (let xOff = -halfW; xOff <= halfW; xOff += 3.2 * scale) {
+                    const shade = 45 + Math.sin(xOff * 0.3) * 18;
+                    points.push(new BouquetPoint(cx + xOff, y, `hsl(338, 60%, ${shade}%)`, 1.3 * scale, 1100 + row * 20, 'wrap'));
+                }
+            }
 
-    for (let i = fwParticles.length - 1; i >= 0; i--) {
-      const p = fwParticles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.035;
-      p.vx *= 0.985;
-      p.vy *= 0.985;
-      p.alpha -= p.decay;
-      if (p.alpha <= 0) {
-        fwParticles.splice(i, 1);
-        continue;
-      }
-      bgCtx.globalAlpha = p.alpha;
-      bgCtx.fillStyle = p.color;
-      bgCtx.beginPath();
-      bgCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      bgCtx.fill();
-    }
-    bgCtx.globalAlpha = 1;
+            // 3. رسم الفيونكة في المنتصف
+            const bowY = cy + 128 * scale;
+            for (let t = 0; t < Math.PI * 2; t += 0.04) {
+                const r = 34 * scale * Math.cos(2 * t);
+                if (Math.cos(2 * t) > 0) {
+                    const bx = cx + r * Math.cos(t) * 1.1;
+                    const by = bowY + r * Math.sin(t) * 0.65;
+                    points.push(new BouquetPoint(bx, by, '#ffdce5', 1.7 * scale, 1400, 'bow'));
+                    points.push(new BouquetPoint(bx, by + 2 * scale, '#ff8fab', 1.4 * scale, 1400, 'bow'));
+                }
+            }
+            for (let s = 0; s < 25; s++) {
+                points.push(new BouquetPoint(cx - (4 + s * 0.6) * scale, bowY + s * 1.4 * scale, '#ffc2d1', 1.5 * scale, 1450, 'bow'));
+                points.push(new BouquetPoint(cx + (4 + s * 0.6) * scale, bowY + s * 1.4 * scale, '#ffc2d1', 1.5 * scale, 1450, 'bow'));
+            }
 
-    roseCtx.clearRect(0, 0, W, H);
-    updateSmoke(now);
+            // 4. رسم وردة بلدي 3D حلزونية
+            function addRose(rx, ry, rSize, hue, delayBase) {
+                const maxR = rSize * scale;
+                for (let a = 0; a < Math.PI * 10; a += 0.14) {
+                    const rad = (a / (Math.PI * 10)) * maxR;
+                    const petalWave = Math.sin(a * 4.5) * (rad * 0.18);
+                    const px = rx + (rad + petalWave) * Math.cos(a);
+                    const py = ry + (rad + petalWave) * Math.sin(a) * 0.85;
+                    const light = 35 + (rad / maxR) * 42 + Math.sin(a * 4.5) * 10;
+                    points.push(new BouquetPoint(px, py, `hsl(${hue}, 78%, ${light}%)`, 1.55 * scale, delayBase + a * 20, 'flower'));
+                }
+            }
 
-    if (started) {
-      const elapsed = now - startTime;
-      roseCtx.globalCompositeOperation = 'lighter';
+            // 5. رسم زهرة ليلي (6 بتلات)
+            function addLily(lx, ly, lSize, delayBase) {
+                const maxL = lSize * scale;
+                for (let p = 0; p < 6; p++) {
+                    const baseAngle = (p * Math.PI) / 3 + 0.2;
+                    for (let dist = 2; dist <= maxL; dist += 2.4 * scale) {
+                        const progress = dist / maxL;
+                        const petalWidth = Math.sin(progress * Math.PI) * (maxL * 0.34);
+                        for (let w = -petalWidth; w <= petalWidth; w += 2.4 * scale) {
+                            const px = lx + Math.cos(baseAngle) * dist - Math.sin(baseAngle) * w;
+                            const py = ly + Math.sin(baseAngle) * dist + Math.cos(baseAngle) * w;
+                            const isEdge = Math.abs(w) > petalWidth * 0.72;
+                            const color = isEdge ? '#ffffff' : (progress < 0.55 ? '#ff4d8d' : '#ff99be');
+                            points.push(new BouquetPoint(px, py, color, 1.45 * scale, delayBase + dist * 12, 'flower'));
+                        }
+                    }
+                }
+                for (let s = 0; s < 5; s++) {
+                    const sa = (s * Math.PI * 2) / 5;
+                    points.push(new BouquetPoint(lx + Math.cos(sa) * 7 * scale, ly + Math.sin(sa) * 7 * scale, '#ffd166', 1.8 * scale, delayBase + 300, 'flower'));
+                }
+            }
 
-      for (let i = 0; i < roseParticles.length; i++) {
-        const pt = roseParticles[i];
-        if (elapsed < pt.delay) continue;
+            // أوراق خضراء
+            const leaves = [[-85, -35], [85, -35], [-65, -75], [65, -75], [0, -90], [-95, -5], [95, -5]];
+            leaves.forEach(([ox, oy], idx) => {
+                for (let k = 0; k < 18; k++) {
+                    const lx = cx + (ox + (Math.random() - 0.5) * 22) * scale;
+                    const ly = cy + (oy + (Math.random() - 0.5) * 22) * scale;
+                    points.push(new BouquetPoint(lx, ly, `hsl(110, 55%, ${28 + Math.random()*18}%)`, 1.5 * scale, 1500 + idx * 50, 'leaf'));
+                }
+            });
 
-        const floatX = Math.cos(now * 0.0018 + pt.wobblePhase) * pt.wobbleAmp;
-        const floatY = Math.sin(now * 0.0018 + pt.wobblePhase) * pt.wobbleAmp;
+            // ورود بلدي
+            addRose(cx - 48 * scale, cy - 32 * scale, 23, 342, 1600);
+            addRose(cx + 46 * scale, cy - 30 * scale, 23, 345, 1700);
+            addRose(cx - 18 * scale, cy - 46 * scale, 21, 338, 1800);
+            addRose(cx + 18 * scale, cy - 68 * scale, 20, 35, 1900);
+            addRose(cx - 58 * scale, cy - 62 * scale, 19, 340, 2000);
+            addRose(cx + 62 * scale, cy - 58 * scale, 19, 344, 2100);
+            addRose(cx, cy - 15 * scale, 22, 340, 2200);
 
-        const dx = (pt.tx + floatX) - pt.x;
-        const dy = (pt.ty + floatY) - pt.y;
+            // 3 زهور ليلي كبيرة
+            addLily(cx - 55 * scale, cy - 12 * scale, 36, 2300);
+            addLily(cx + 25 * scale, cy - 48 * scale, 38, 2500);
+            addLily(cx + 8 * scale, cy + 8 * scale, 37, 2700);
+        }
 
-        pt.vx = pt.vx * 0.84 + dx * 0.045;
-        pt.vy = pt.vy * 0.84 + dy * 0.045;
-        pt.x += pt.vx;
-        pt.y += pt.vy;
+        function drawButterfly(time) {
+            if (morphing) return;
+            const scale = Math.min(width, 420) / 380;
+            const bx = width / 2 + 88 * scale + Math.sin(time * 2.5) * 8;
+            const by = height * 0.41 - 92 * scale + Math.cos(time * 3) * 6;
+            const flap = Math.abs(Math.sin(time * 12)) * 0.55 + 0.45;
 
-        roseCtx.fillStyle = pt.color;
-        roseCtx.beginPath();
-        roseCtx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-        roseCtx.fill();
-      }
-      roseCtx.globalCompositeOperation = 'source-over';
-    }
+            ctx.save();
+            ctx.translate(bx, by);
+            ctx.rotate(-0.35);
 
-    requestAnimationFrame(animate);
-  }
+            for (let side of [-1, 1]) {
+                for (let a = 0; a < Math.PI; a += 0.12) {
+                    const rUpper = Math.sin(a) * 22 * scale;
+                    const x1 = side * rUpper * Math.sin(a) * flap;
+                    const y1 = -rUpper * Math.cos(a) * 0.8;
+                    ctx.fillStyle = a > 1.2 && a < 2.0 ? '#00f5d4' : '#3a86ff';
+                    ctx.beginPath();
+                    ctx.arc(x1, y1, 1.6 * scale, 0, Math.PI * 2);
+                    ctx.fill();
 
-  requestAnimationFrame(animate);
-})();
-</script>
+                    const rLower = Math.sin(a) * 15 * scale;
+                    const x2 = side * rLower * Math.sin(a) * flap * 0.85;
+                    const y2 = rLower * Math.cos(a) * 0.6 + 6 * scale;
+                    ctx.fillStyle = '#4cc9f0';
+                    ctx.beginPath();
+                    ctx.arc(x2, y2, 1.4 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+        }
+
+        const lyrics = [
+            { time: 1500, text: "رَسَمْتُكِ يَا حَبِيبَتِي فِي خَيَالِي..." },
+            { time: 6500, text: "وَلَمْ أَرْسُمْ سِوَاكِ... ✨" },
+            { time: 13500, text: "بِلَوْحِ بَالِي جَعَلْتُكِ قِبْلَةً فِي مِحْرَابِ رُوحِي 🌹" },
+            { time: 21000, text: "وَحَالِي لَمْ يَزَلْ بِهَوَاكِ حَالِي..." }
+        ];
+
+        function handleLyrics() {
+            lyrics.forEach(item => {
+                setTimeout(() => {
+                    const el = document.getElementById('lyric-text');
+                    el.classList.remove('active');
+                    setTimeout(() => {
+                        el.textContent = item.text;
+                        el.classList.add('active');
+                    }, 400);
+                }, item.time);
+            });
+        }
+
+        function animate(now) {
+            if (!startTime) startTime = now;
+            const elapsed = now - startTime;
+            const time = elapsed * 0.001;
+
+            ctx.fillStyle = 'rgba(3, 3, 5, 0.28)';
+            ctx.fillRect(0, 0, width, height);
+
+            points.forEach(p => {
+                p.update(elapsed, morphing, time);
+                p.draw();
+            });
+
+            if (elapsed > 2800) {
+                drawButterfly(time);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function startExperience() {
+            document.getElementById('welcome-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('welcome-screen').style.display = 'none';
+                soundToggle.style.display = 'flex';
+            }, 1200);
+
+            bgMusic.play().catch(e => console.log(e));
+
+            buildDetailedBouquet();
+            requestAnimationFrame(animate);
+            typeCode();
+            handleLyrics();
+
+            setTimeout(() => {
+                morphing = true;
+                document.getElementById('code-window').style.opacity = '0';
+                document.getElementById('code-window').style.transform = 'translateY(30px)';
+
+                setTimeout(() => {
+                    document.getElementById('photo-reveal-container').classList.add('active');
+                    document.getElementById('love-note').classList.add('show');
+                }, 1300);
+            }, 10500);
+        }
+    </script>
 </body>
 </html>
